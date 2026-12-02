@@ -1,5 +1,4 @@
-﻿using Azure.Core;
-using BookingApp.API.DTOs.Booking;
+﻿using BookingApp.API.DTOs.Booking;
 using BookingApp.API.Services.BookingService;
 using Domain.Entities;
 using Infrastructure;
@@ -18,18 +17,7 @@ namespace BookingApp.Tests.Services
         }
 
         [Fact]
-        public async Task GetBookingByIdAsync_WhenBookingDoesNotExist_ReturnsNull()
-        {
-            using var context = CreateDbContext();
-            var sut = new BookingService(context);
-
-            var result = await sut.GetBookingByIdAsync(999);
-
-            Assert.Null(result);
-        }
-
-        [Fact]
-        public async Task CreateBookingAsync_WhenRequestIsValid_SavesAndReturnsBooking() 
+        public async Task CreateBookingAsync_WhenRequestIsValid_SavesAndReturnsBooking()
         {
             using var context = CreateDbContext();
             var sut = new BookingService(context);
@@ -44,7 +32,6 @@ namespace BookingApp.Tests.Services
 
             var result = await sut.CreateBookingAsync(request);
 
-
             Assert.NotNull(result);
             Assert.True(result.Id > 0);
             Assert.Equal(request.CheckIn, result.CheckIn);
@@ -53,7 +40,49 @@ namespace BookingApp.Tests.Services
             Assert.Equal(request.RoomId, result.RoomId);
 
             var bookingInDb = await context.Bookings.FirstOrDefaultAsync(b => b.Id == result.Id, cancellationToken: TestContext.Current.CancellationToken);
+
             Assert.NotNull(bookingInDb);
+            Assert.Equal(request.CheckIn, bookingInDb.CheckIn);
+            Assert.Equal(request.CheckOut, bookingInDb.CheckOut);
+            Assert.Equal(request.GuestId, bookingInDb.GuestId);
+            Assert.Equal(request.RoomId, bookingInDb.RoomId);
+        }
+
+        [Fact]
+        public async Task GetBookingByIdAsync_WhenBookingDoesNotExist_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+            var sut = new BookingService(context);
+
+            var result = await sut.GetBookingByIdAsync(999);
+
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task GetBookingByIdAsync_WhenBookingExists_ReturnsBookingDto()
+        {
+            using var context = CreateDbContext();
+
+            var booking = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new BookingService(context);
+
+            var result = await sut.GetBookingByIdAsync(booking.Id);
+
+            Assert.NotNull(result);
+            Assert.Equal(booking.Id, result.Id);
+            Assert.Equal(booking.CheckIn, result.CheckIn);
+            Assert.Equal(booking.CheckOut, result.CheckOut);
+            Assert.Equal(booking.GuestId, result.GuestId);
+            Assert.Equal(booking.RoomId, result.RoomId);
         }
 
         [Fact]
@@ -85,68 +114,19 @@ namespace BookingApp.Tests.Services
         }
 
         [Fact]
-        public async Task DeleteBookingByIdAsync_WhenBookingExists_ReturnsTrueAndDeletesBooking()
-        {
-            using var context = CreateDbContext();
-
-            var booking = new Booking(
-                checkIn: new DateOnly(2026, 12, 1),
-                checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
-
-            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-            var sut = new BookingService(context);
-
-            var result = await sut.DeleteBookingByIdAsync(booking.Id);
-
-            var research = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-            Assert.True(result);
-            Assert.Null(research);
-        }
-
-        [Fact]
-        public async Task DeleteBookingByIdAsync_WhenBookingDoesNotExist_ReturnsFalse()
+        public async Task GetBookingsAsync_WhenNoBookings_ReturnsEmptyList()
         {
             using var context = CreateDbContext();
             var sut = new BookingService(context);
 
-            var result = await sut.DeleteBookingByIdAsync(9999);
-
-            Assert.False(result);
-        }
-
-        [Fact]
-        public async Task GetBookingByIdAsync_WhenBookingExists_ReturnsBookingDto()
-        {
-            using var context = CreateDbContext();
-
-            var booking = new Booking(
-                checkIn: new DateOnly(2026, 12, 1),
-                checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
-
-            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-            var sut = new BookingService(context);
-
-            var result = await sut.GetBookingByIdAsync(booking.Id);
+            var result = await sut.GetBookingsAsync();
 
             Assert.NotNull(result);
-            Assert.True(result.Id > 0);
-            Assert.Equal(result.CheckIn, booking.CheckIn);
-            Assert.Equal(result.CheckOut, booking.CheckOut);
-            Assert.Equal(result.GuestId, booking.GuestId);
-            Assert.Equal(result.RoomId, booking.RoomId);
+            Assert.Empty(result);
         }
 
         [Fact]
-        public async Task UpdateBookingAsync_WhenBookingExist_ReturnNewDtoBooking()
+        public async Task UpdateBookingAsync_WhenBookingExists_ReturnsUpdatedBookingDto()
         {
             using var context = CreateDbContext();
 
@@ -183,10 +163,12 @@ namespace BookingApp.Tests.Services
             Assert.NotNull(updatedInDb);
             Assert.Equal(updateRequest.CheckIn, updatedInDb.CheckIn);
             Assert.Equal(updateRequest.CheckOut, updatedInDb.CheckOut);
+            Assert.Equal(updateRequest.GuestId, updatedInDb.GuestId);
+            Assert.Equal(updateRequest.RoomId, updatedInDb.RoomId);
         }
 
         [Fact]
-        public async Task UpdateBookingAsync_WhenBookingDoesNotExist_ReturnNull()
+        public async Task UpdateBookingAsync_WhenBookingDoesNotExist_ReturnsNull()
         {
             using var context = CreateDbContext();
             var sut = new BookingService(context);
@@ -202,6 +184,41 @@ namespace BookingApp.Tests.Services
             var result = await sut.UpdateBookingAsync(9999, updateRequest);
 
             Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task DeleteBookingByIdAsync_WhenBookingExists_ReturnsTrueAndDeletesBooking()
+        {
+            using var context = CreateDbContext();
+
+            var booking = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new BookingService(context);
+
+            var result = await sut.DeleteBookingByIdAsync(booking.Id);
+
+            var deletedBooking = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking.Id, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.True(result);
+            Assert.Null(deletedBooking);
+        }
+
+        [Fact]
+        public async Task DeleteBookingByIdAsync_WhenBookingDoesNotExist_ReturnsFalse()
+        {
+            using var context = CreateDbContext();
+            var sut = new BookingService(context);
+
+            var result = await sut.DeleteBookingByIdAsync(9999);
+
+            Assert.False(result);
         }
     }
 }
