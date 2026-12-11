@@ -1,4 +1,4 @@
-﻿using BookingApp.API.DTOs.Guests;
+﻿using BookingApp.API.DTOs.Guest;
 using BookingApp.API.Services.GuestService;
 using Domain.Entities;
 using Domain.Enums;
@@ -183,7 +183,7 @@ namespace BookingApp.Tests.Services
                 Gender = Gender.Male
             };
 
-            var result = await sut.UpdateGuestAsync(9999, updateRequest);
+            var result = await sut.UpdateGuestAsync(99999, updateRequest);
 
             Assert.Null(result);
         }

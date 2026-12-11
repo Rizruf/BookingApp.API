@@ -1,8 +1,8 @@
-﻿using BookingApp.API.DTOs.Guests;
-using BookingApp.API.DTOs.Hotels;
+﻿using BookingApp.API.DTOs.Guest;
+using BookingApp.API.DTOs.Hotel;
 using BookingApp.API.DTOs.Rooms;
 
-namespace BookingApp.API.Services.RoomServices
+namespace BookingApp.API.Services.RoomService
 {
     public interface IRoomService
     {

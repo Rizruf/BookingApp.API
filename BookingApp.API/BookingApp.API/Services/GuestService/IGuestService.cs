@@ -1,5 +1,5 @@
 ﻿using BookingApp.API.DTOs.Booking;
-using BookingApp.API.DTOs.Guests;
+using BookingApp.API.DTOs.Guest;
 using BookingApp.API.DTOs.Rooms;
 
 namespace BookingApp.API.Services.GuestService

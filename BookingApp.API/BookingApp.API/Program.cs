@@ -1,7 +1,7 @@
 using BookingApp.API.Services.BookingService;
 using BookingApp.API.Services.GuestService;
-using BookingApp.API.Services.HotelServices;
-using BookingApp.API.Services.RoomServices;
+using BookingApp.API.Services.HotelService;
+using BookingApp.API.Services.RoomService;
 using Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;

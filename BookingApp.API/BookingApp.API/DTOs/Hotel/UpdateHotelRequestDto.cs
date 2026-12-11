@@ -1,6 +1,6 @@
-﻿namespace BookingApp.API.DTOs.Hotels
+﻿namespace BookingApp.API.DTOs.Hotel
 {
-    public class CreateHotelRequestDto
+    public class UpdateHotelRequestDto
     {
         public required string Title { get; set; }
         public required string Description { get; set; }

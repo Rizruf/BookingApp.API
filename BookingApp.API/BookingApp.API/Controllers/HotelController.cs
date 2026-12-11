@@ -1,5 +1,5 @@
-﻿using BookingApp.API.DTOs.Hotels;
-using BookingApp.API.Services.HotelServices;
+﻿using BookingApp.API.DTOs.Hotel;
+using BookingApp.API.Services.HotelService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

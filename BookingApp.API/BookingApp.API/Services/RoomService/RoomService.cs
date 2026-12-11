@@ -3,7 +3,7 @@ using Domain.Entities;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace BookingApp.API.Services.RoomServices
+namespace BookingApp.API.Services.RoomService
 {
     public class RoomService : IRoomService
     {

@@ -1,9 +1,9 @@
-﻿using BookingApp.API.DTOs.Hotels;
+﻿using BookingApp.API.DTOs.Hotel;
 using Domain.Entities;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace BookingApp.API.Services.HotelServices
+namespace BookingApp.API.Services.HotelService
 {
     public class HotelService : IHotelService
     {

@@ -1,4 +1,4 @@
-﻿using BookingApp.API.DTOs.Guests;
+﻿using BookingApp.API.DTOs.Guest;
 using Domain.Entities;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;

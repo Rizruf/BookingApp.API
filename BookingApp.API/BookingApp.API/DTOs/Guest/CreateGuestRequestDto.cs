@@ -1,10 +1,9 @@
 ﻿using Domain.Enums;
 
-namespace BookingApp.API.DTOs.Guests
+namespace BookingApp.API.DTOs.Guest
 {
-    public class GuestResponseDto
+    public class CreateGuestRequestDto
     {
-        public int Id { get; init; }
         public required string Name { get; set; }
         public required string Surname { get; set; }
         public required string PhoneNumber { get; set; }
