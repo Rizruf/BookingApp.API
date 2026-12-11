@@ -1,43 +1,26 @@
-﻿using Azure.Core;
-using BookingApp.API.DTOs.Auth;
-using Domain.Entities;
-using Infrastructure;
-using Infrastructure.Authentication;
+﻿using BookingApp.API.DTOs.Auth;
+using BookingApp.API.Services.AuthService;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BookingApp.API.Controllers
 {
     [ApiController]
     [Route("api/auth")]
-
     public class AuthController : ControllerBase
     {
+        private readonly IAuthService _authService;
 
-        private readonly AppDbContext _context;
-        private readonly IPasswordHasher _passwordHasher;
-        private readonly IJwtProvider _jwtProvider;
-
-        public AuthController(AppDbContext context, IPasswordHasher passwordHasher, IJwtProvider jwtProvider)
+        public AuthController(IAuthService authService)
         {
-            _context = context;
-            _passwordHasher = passwordHasher;
-            _jwtProvider = jwtProvider;
+            _authService = authService;
         }
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto requestRegister)
         {
-            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == requestRegister.Email);
+            var isSuccess = await _authService.RegisterAsync(requestRegister);
 
-            if (existingUser != null) return BadRequest("User with this email already exists.");
-
-            var hashedPassword = _passwordHasher.Generate(requestRegister.Password);
-
-            var user = new User(hashedPassword, requestRegister.Email, "User");
-
-            await   _context.AddAsync(user);
-            await _context.SaveChangesAsync();
+            if (!isSuccess) return BadRequest("User with this email already exists.");
 
             return Ok("User registered successfully.");
         }
@@ -45,18 +28,11 @@ namespace BookingApp.API.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto requestLogin)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == requestLogin.Email);
+            var token = await _authService.LoginAsync(requestLogin);
 
-            if(user == null) return Unauthorized("Invalid email or password.");
+            if (token == null) return Unauthorized("Invalid email or password.");
 
-            var validPassword = _passwordHasher.Verify(requestLogin.Password,user.PasswordHash);
-            
-            if (!validPassword) return Unauthorized("Invalid email or password.");
-
-            var token = _jwtProvider.GenerateToken(user);
-
-            return Ok(new {Token =  token});
+            return Ok(new { Token = token });
         }
-
     }
 }

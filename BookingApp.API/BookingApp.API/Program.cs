@@ -1,3 +1,4 @@
+using BookingApp.API.Services.AuthService;
 using BookingApp.API.Services.BookingService;
 using BookingApp.API.Services.GuestService;
 using BookingApp.API.Services.HotelService;
@@ -14,6 +15,7 @@ builder.Services.AddScoped<IHotelService, HotelService>();
 builder.Services.AddScoped<IGuestService, GuestService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<IJwtProvider, JwtProvider>();
