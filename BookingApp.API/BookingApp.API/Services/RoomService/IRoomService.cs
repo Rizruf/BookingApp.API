@@ -1,6 +1,4 @@
-﻿using BookingApp.API.DTOs.Guest;
-using BookingApp.API.DTOs.Hotel;
-using BookingApp.API.DTOs.Rooms;
+﻿using BookingApp.API.DTOs.Rooms;
 
 namespace BookingApp.API.Services.RoomService
 {
