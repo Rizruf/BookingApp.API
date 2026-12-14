@@ -14,8 +14,14 @@ namespace BookingApp.API.Services.BookingService
             _context = context;
         }
 
-        public async Task<BookingResponseDto> CreateBookingAsync(CreateBookingRequestDto requestBooking)
+        public async Task<BookingResponseDto?> CreateBookingAsync(CreateBookingRequestDto requestBooking)
         {
+            var isOverlapping = await _context.Bookings
+                                      .AnyAsync(b => b.RoomId == requestBooking.RoomId
+                                      && requestBooking.CheckIn < b.CheckOut
+                                      && b.CheckIn < requestBooking.CheckOut);
+
+            if (isOverlapping) return null;
 
             var booking = new Booking(
                 checkIn: requestBooking.CheckIn,

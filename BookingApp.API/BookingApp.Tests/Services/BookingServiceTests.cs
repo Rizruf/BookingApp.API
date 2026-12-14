@@ -24,8 +24,8 @@ namespace BookingApp.Tests.Services
 
             var request = new CreateBookingRequestDto
             {
-                CheckIn = new DateOnly(2026, 12, 1),
-                CheckOut = new DateOnly(2026, 12, 10),
+                CheckIn = new DateOnly(2026, 12, 25),
+                CheckOut = new DateOnly(2026, 12, 30),
                 GuestId = 1,
                 RoomId = 2
             };
@@ -219,6 +219,174 @@ namespace BookingApp.Tests.Services
             var result = await sut.DeleteBookingByIdAsync(9999);
 
             Assert.False(result);
+        }
+
+        [Fact]
+        public async Task CreateBookingAsync_WhenRoomIsAlreadyBookedForTheseDates_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new CreateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 1),
+                CheckOut = new DateOnly(2026, 12, 5),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.CreateBookingAsync(request2);
+
+            Assert.Null(result);
+
+            var bookingsCount = await context.Bookings.CountAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, bookingsCount);
+        }
+
+        [Fact]
+        public async Task CreateBookingAsync_WhenDatesPartiallyOverlap_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new CreateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 4),
+                CheckOut = new DateOnly(2026, 12, 8),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.CreateBookingAsync(request2);
+
+            Assert.Null(result);
+
+            var bookingsCount = await context.Bookings.CountAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, bookingsCount);
+        }
+
+        [Fact]
+        public async Task CreateBookingAsync_WhenNewBookingCoversOldBooking_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 3),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new CreateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 1),
+                CheckOut = new DateOnly(2026, 12, 10),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.CreateBookingAsync(request2);
+
+            Assert.Null(result);
+
+            var bookingsCount = await context.Bookings.CountAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, bookingsCount);
+        }
+
+        [Fact]
+        public async Task CreateBookingAsync_WhenCheckOutEqualsNewCheckIn_SavesAndReturnsBooking()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new CreateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 5),
+                CheckOut = new DateOnly(2026, 12, 10),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.CreateBookingAsync(request2);
+
+            Assert.NotNull(result);
+
+            var bookingsCount = await context.Bookings.CountAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(2, bookingsCount);
+            Assert.Equal(request2.CheckIn, result.CheckIn);
+            Assert.Equal(request2.CheckOut, result.CheckOut);
+
+        }
+
+        [Fact]
+        public async Task CreateBookingAsync_WhenTwoDifferentRooms_SavesAndReturnsBooking()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new CreateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 1),
+                CheckOut = new DateOnly(2026, 12, 5),
+                GuestId = 1,
+                RoomId = 2
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.CreateBookingAsync(request2);
+
+            Assert.NotNull(result);
+
+            var bookingsCount = await context.Bookings.CountAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(2, bookingsCount);
         }
     }
 }
