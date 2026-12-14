@@ -32,7 +32,7 @@ namespace BookingApp.API.Controllers
 
             if (token == null) return Unauthorized("Invalid email or password.");
 
-            return Ok(new { Token = token });
+            return Ok(new LoginResponseDto(token));
         }
     }
 }

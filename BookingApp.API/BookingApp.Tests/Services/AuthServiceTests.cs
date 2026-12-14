@@ -17,6 +17,7 @@ namespace BookingApp.Tests.Services
 
             return new AppDbContext(options);
         }
+
         [Fact]
         public async Task RegisterAsync_WhenEmailIsNew_ReturnsTrueAndSavesUser()
         {
