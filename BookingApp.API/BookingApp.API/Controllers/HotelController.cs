@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BookingApp.API.Controllers
 {
+    /// <summary>
+    /// Контроллер для управления отелями.
+    /// </summary>
     [ApiController]
     [Route("api/hotel")]
-
     public class HotelController : ControllerBase
     {
         private readonly IHotelService _hotelService;
@@ -17,6 +19,11 @@ namespace BookingApp.API.Controllers
             _hotelService = hotelService;
         }
 
+        /// <summary>
+        /// Создаёт новый отель.
+        /// </summary>
+        /// <param name="hotelRequest">Данные нового отеля.</param>
+        /// <returns>Созданный отель.</returns>
         [Authorize]
         [HttpPost]
         public async Task<ActionResult<HotelResponseDto>> CreateHotel([FromBody] CreateHotelRequestDto hotelRequest)
@@ -25,6 +32,10 @@ namespace BookingApp.API.Controllers
             return Ok(response);
         }
 
+        /// <summary>
+        /// Возвращает список всех отелей.
+        /// </summary>
+        /// <returns>Список отелей.</returns>
         [HttpGet]
         public async Task<ActionResult<List<HotelResponseDto>>> GetHotels()
         {
@@ -32,7 +43,11 @@ namespace BookingApp.API.Controllers
             return Ok(response);
         }
 
-
+        /// <summary>
+        /// Возвращает отель по его идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор отеля.</param>
+        /// <returns>Отель или 404, если не найден.</returns>
         [HttpGet("{id}")]
         public async Task<ActionResult<HotelResponseDto?>> GetHotelById(int id)
         {
@@ -41,6 +56,10 @@ namespace BookingApp.API.Controllers
             return Ok(response);
         }
 
+        /// <summary>
+        /// Удаляет отель по идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор отеля.</param>
         [Authorize]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteHotelByIdAsync(int id)
@@ -50,6 +69,12 @@ namespace BookingApp.API.Controllers
             return NotFound();
         }
 
+        /// <summary>
+        /// Обновляет данные существующего отеля.
+        /// </summary>
+        /// <param name="id">Идентификатор отеля.</param>
+        /// <param name="hotelRequest">Новые данные отеля.</param>
+        /// <returns>Обновлённый отель или 404, если не найден.</returns>
         [Authorize]
         [HttpPut("{id}")]
         public async Task<ActionResult<HotelResponseDto>> UpdateHotelAsync(int id, [FromBody] UpdateHotelRequestDto hotelRequest)
