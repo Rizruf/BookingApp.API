@@ -1,12 +1,15 @@
+using BookingApp.API.Middleware;
 using BookingApp.API.Services.AuthService;
 using BookingApp.API.Services.BookingService;
 using BookingApp.API.Services.GuestService;
 using BookingApp.API.Services.HotelService;
 using BookingApp.API.Services.RoomService;
+using Infrastructure;
 using Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,8 +29,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>();
 
-        if (jwtOptions == null) throw new InvalidOperationException("The ‘Jwt’ section was not found or is incorrectly filled in the appsettings.json file.");
-        
+        if (jwtOptions == null)
+            throw new InvalidOperationException("The 'Jwt' section was not found or is incorrectly filled in the appsettings.json file.");
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -44,13 +47,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddDbContext<Infrastructure.AppDbContext>(options =>
+builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .WriteTo.File("logs/log-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
 var app = builder.Build();
+
+app.UseSerilogRequestLogging();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -64,4 +78,11 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+try
+{
+    app.Run();
+}
+finally
+{
+    Log.CloseAndFlush();
+}
