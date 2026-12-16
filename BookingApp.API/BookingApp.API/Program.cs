@@ -1,20 +1,25 @@
+using BookingApp.API.Filters;
 using BookingApp.API.Middleware;
 using BookingApp.API.Services.AuthService;
 using BookingApp.API.Services.BookingService;
 using BookingApp.API.Services.GuestService;
 using BookingApp.API.Services.HotelService;
 using BookingApp.API.Services.RoomService;
+using BookingApp.API.Validators;
+using FluentValidation;
 using Infrastructure;
 using Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Serilog;
-using System.Text;
 using Microsoft.OpenApi;
+using Serilog;
 using System.Reflection;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
 
 builder.Services.AddScoped<IHotelService, HotelService>();
 builder.Services.AddScoped<IGuestService, GuestService>();
@@ -48,7 +53,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ValidationFilter>();
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

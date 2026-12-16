@@ -1,4 +1,4 @@
-﻿using BookingApp.API.DTOs.Rooms;
+﻿using BookingApp.API.DTOs.Room;
 using BookingApp.API.Services.RoomService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

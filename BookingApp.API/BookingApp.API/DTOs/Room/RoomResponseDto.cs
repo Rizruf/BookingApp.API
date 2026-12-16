@@ -1,4 +1,4 @@
-﻿namespace BookingApp.API.DTOs.Rooms
+﻿namespace BookingApp.API.DTOs.Room
 {
     public class RoomResponseDto
     {
