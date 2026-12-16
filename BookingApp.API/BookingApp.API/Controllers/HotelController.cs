@@ -2,6 +2,7 @@
 using BookingApp.API.Services.HotelService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using BookingApp.API.DTOs.Common;
 
 namespace BookingApp.API.Controllers
 {
@@ -46,17 +47,21 @@ namespace BookingApp.API.Controllers
         }
 
         /// <summary>
-        /// Возвращает отель по его идентификатору.
+        /// Возвращает постраничный список отелей.
         /// </summary>
-        /// <param name="id">Идентификатор отеля.</param>
-        /// <returns>Отель или 404, если не найден.</returns>
-        [HttpGet("{id}")]
-        public async Task<ActionResult<HotelResponseDto?>> GetHotelById(int id)
+        /// <param name="page">Номер страницы (начиная с 1).</param>
+        /// <param name="pageSize">Количество элементов на странице (максимум 100).</param>
+        /// <param name="sortBy">Поле сортировки: title, rating.</param>
+        /// <param name="descending">Сортировка по убыванию.</param>
+        /// <response code="200">Постраничный список отелей.</response>
+        [HttpGet]
+        public async Task<ActionResult<PagedResult<HotelResponseDto>>> GetHotels(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool descending = false)
         {
-            var response = await _hotelService.GetHotelByIdAsync(id);
-
-            if (response == null) return NotFound();
-
+            var response = await _hotelService.GetHotelsAsync(page, pageSize, sortBy, descending);
             return Ok(response);
         }
 

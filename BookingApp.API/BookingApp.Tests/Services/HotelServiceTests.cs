@@ -92,17 +92,17 @@ namespace BookingApp.Tests.Services
         {
             using var context = CreateDbContext();
 
-            var hotel1 = new Hotel
-            (title: "BananaHotel",
-             description: "Nice Hotel",
-             rating: 8.7,
-             address: "bivola 99a");
+            var hotel1 = new Hotel(
+                title: "BananaHotel",
+                description: "Nice Hotel",
+                rating: 8.7,
+                address: "bivola 99a");
 
-            var hotel2 = new Hotel
-            (title: "OrangeHotel",
-             description: "Big Hotel",
-             rating: 9.7,
-             address: "bivola 65a");
+            var hotel2 = new Hotel(
+                title: "OrangeHotel",
+                description: "Big Hotel",
+                rating: 9.7,
+                address: "bivola 65a");
 
             await context.Hotels.AddRangeAsync(hotel1, hotel2);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -112,22 +112,24 @@ namespace BookingApp.Tests.Services
             var result = await sut.GetHotelsAsync();
 
             Assert.NotNull(result);
-            Assert.Contains(result, h => h.Id == hotel1.Id);
-            Assert.Contains(result, h => h.Id == hotel2.Id);
-            Assert.Equal(2, result.Count);
+            Assert.Contains(result.Items, h => h.Id == hotel1.Id);
+            Assert.Contains(result.Items, h => h.Id == hotel2.Id);
+            Assert.Equal(2, result.Items.Count);
+            Assert.Equal(2, result.TotalCount);
         }
 
         [Fact]
         public async Task GetHotelsAsync_WhenNoHotels_ReturnsEmptyList()
         {
             using var context = CreateDbContext();
-
             var sut = new HotelService(context);
 
             var result = await sut.GetHotelsAsync();
 
             Assert.NotNull(result);
-            Assert.Empty(result);
+            Assert.Empty(result.Items);
+            Assert.Equal(0, result.TotalCount);
+            Assert.Equal(0, result.TotalPages);
         }
 
 
@@ -228,6 +230,69 @@ namespace BookingApp.Tests.Services
             var result = await sut.DeleteHotelByIdAsync(99999);
 
             Assert.False(result);
+        }
+
+        [Fact]
+        public async Task GetHotelsAsync_WhenPageAndPageSizeProvided_ReturnsCorrectPageAndMetadata()
+        {
+            using var context = CreateDbContext();
+
+            for (int i = 1; i <= 25; i++)
+            {
+                var hotel = new Hotel(
+                    title: $"Hotel {i}",
+                    description: $"Desc {i}",
+                    rating: 5.0,
+                    address: $"Address {i}");
+
+                await context.Hotels.AddAsync(hotel, TestContext.Current.CancellationToken);
+            }
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new HotelService(context);
+
+            var result = await sut.GetHotelsAsync(page: 2, pageSize: 10);
+
+            Assert.Equal(2, result.Page);
+            Assert.Equal(10, result.PageSize);
+            Assert.Equal(25, result.TotalCount);
+            Assert.Equal(3, result.TotalPages);
+            Assert.Equal(10, result.Items.Count);
+            Assert.Equal("Hotel 11", result.Items.First().Title);
+            Assert.Equal("Hotel 20", result.Items.Last().Title);
+        }
+
+        [Fact]
+        public async Task GetHotelsAsync_WhenPageOutOfRange_ReturnsEmptyItems()
+        {
+            using var context = CreateDbContext();
+
+            for (int i = 1; i <= 5; i++)
+            {
+                var hotel = new Hotel($"Hotel {i}", $"Desc {i}", 5.0, $"Address {i}");
+                await context.Hotels.AddAsync(hotel, TestContext.Current.CancellationToken);
+            }
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new HotelService(context);
+
+            var result = await sut.GetHotelsAsync(page: 10, pageSize: 10);
+
+            Assert.Empty(result.Items);
+            Assert.Equal(5, result.TotalCount);
+            Assert.Equal(10, result.Page);
+        }
+
+        [Fact]
+        public async Task GetHotelsAsync_WhenPageSizeExceedsLimit_ClampsTo100()
+        {
+            using var context = CreateDbContext();
+            var sut = new HotelService(context);
+
+            var result = await sut.GetHotelsAsync(page: 0, pageSize: 500);
+
+            Assert.Equal(1, result.Page);
+            Assert.Equal(100, result.PageSize);
         }
     }
 }
