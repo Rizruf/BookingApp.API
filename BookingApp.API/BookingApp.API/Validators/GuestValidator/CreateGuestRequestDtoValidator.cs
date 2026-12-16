@@ -17,7 +17,7 @@ namespace BookingApp.API.Validators.GuestValidator
 
             RuleFor(g => g.PhoneNumber)
                 .NotEmpty()
-                .Matches(@"^\+?\d{ 10,15}$");
+                .Matches(@"^\+?\d{10,15}$");
 
             RuleFor(g => g.Gender)
                 .IsInEnum();
