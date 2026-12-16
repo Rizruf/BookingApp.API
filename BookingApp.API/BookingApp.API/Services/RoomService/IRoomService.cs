@@ -4,7 +4,7 @@ namespace BookingApp.API.Services.RoomService
 {
     public interface IRoomService
     {
-        Task<RoomResponseDto> CreateRoomAsync(CreateRoomRequestDto requestRoom);
+        Task<RoomResponseDto?> CreateRoomAsync(CreateRoomRequestDto requestRoom);
         Task<List<RoomResponseDto>> GetRoomsAsync();
         Task<RoomResponseDto?> GetRoomByIdAsync(int id);
         Task<bool> DeleteRoomByIdAsync(int id);

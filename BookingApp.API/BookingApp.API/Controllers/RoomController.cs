@@ -26,9 +26,12 @@ namespace BookingApp.API.Controllers
         /// <returns>Созданная комната.</returns>
         [Authorize]
         [HttpPost]
-        public async Task<ActionResult<RoomResponseDto>> CreateRoom([FromBody] CreateRoomRequestDto roomRequest)
+        public async Task<ActionResult<RoomResponseDto?>> CreateRoom([FromBody] CreateRoomRequestDto roomRequest)
         {
             var response = await _roomService.CreateRoomAsync(roomRequest);
+
+            if (response == null) return BadRequest("Hotel with this Id does not exist.");
+
             return Ok(response);
         }
 

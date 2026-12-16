@@ -16,10 +16,25 @@ namespace BookingApp.Tests.Services
             return new AppDbContext(options);
         }
 
+        private async Task<Hotel> SeedHotelAsync(AppDbContext context)
+        {
+            var hotel = new Hotel(
+                title: "BananaHotel",
+                description: "Nice Hotel",
+                rating: 8.7,
+                address: "bivola 99a");
+
+            await context.Hotels.AddAsync(hotel, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return hotel;
+        }
+
         [Fact]
         public async Task CreateRoomAsync_WhenRequestIsValid_SavesAndReturnsRoom()
         {
             using var context = CreateDbContext();
+            var hotel = await SeedHotelAsync(context);
             var sut = new RoomService(context);
 
             var request = new CreateRoomRequestDto
@@ -28,7 +43,7 @@ namespace BookingApp.Tests.Services
                 Price = 150,
                 Description = "Nice room",
                 SleepingPlaces = 2,
-                HotelId = 1
+                HotelId = hotel.Id
             };
 
             var result = await sut.CreateRoomAsync(request);
@@ -134,51 +149,53 @@ namespace BookingApp.Tests.Services
             Assert.Empty(result);
         }
 
-        [Fact]
-        public async Task UpdateRoomAsync_WhenRoomExists_ReturnsUpdatedRoomDto()
-        {
-            using var context = CreateDbContext();
-
-            var room = new Room(
-                type: "Double",
-                price: 150,
-                description: "Nice room",
-                sleepingPlaces: 2,
-                hotelId: 1);
-
-            await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-            var updateRequest = new UpdateRoomRequestDto
+            [Fact]
+            public async Task UpdateRoomAsync_WhenRoomExists_ReturnsUpdatedRoomDto()
             {
-                Type = "Lux",
-                Price = 300,
-                Description = "Luxury room",
-                SleepingPlaces = 4,
-                HotelId = 2
-            };
+                using var context = CreateDbContext();
+                var hotel = await SeedHotelAsync(context);
+                var hotel2 = await SeedHotelAsync(context);
 
-            var sut = new RoomService(context);
+                var room = new Room(
+                    type: "Double",
+                    price: 150,
+                    description: "Nice room",
+                    sleepingPlaces: 2,
+                    hotelId: hotel.Id);
 
-            var result = await sut.UpdateRoomAsync(room.Id, updateRequest);
+                await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
+                await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            Assert.NotNull(result);
-            Assert.Equal(room.Id, result.Id);
-            Assert.Equal(updateRequest.Type, result.Type);
-            Assert.Equal(updateRequest.Price, result.Price);
-            Assert.Equal(updateRequest.Description, result.Description);
-            Assert.Equal(updateRequest.SleepingPlaces, result.SleepingPlaces);
-            Assert.Equal(updateRequest.HotelId, result.HotelId);
+                var updateRequest = new UpdateRoomRequestDto
+                {
+                    Type = "Lux",
+                    Price = 300,
+                    Description = "Luxury room",
+                    SleepingPlaces = 4,
+                    HotelId = hotel2.Id
+                };
 
-            var updatedInDb = await context.Rooms.FirstOrDefaultAsync(r => r.Id == room.Id, cancellationToken: TestContext.Current.CancellationToken);
+                var sut = new RoomService(context);
 
-            Assert.NotNull(updatedInDb);
-            Assert.Equal(updateRequest.Type, updatedInDb.Type);
-            Assert.Equal(updateRequest.Price, updatedInDb.Price);
-            Assert.Equal(updateRequest.Description, updatedInDb.Description);
-            Assert.Equal(updateRequest.SleepingPlaces, updatedInDb.SleepingPlaces);
-            Assert.Equal(updateRequest.HotelId, updatedInDb.HotelId);
-        }
+                var result = await sut.UpdateRoomAsync(room.Id, updateRequest);
+
+                Assert.NotNull(result);
+                Assert.Equal(room.Id, result.Id);
+                Assert.Equal(updateRequest.Type, result.Type);
+                Assert.Equal(updateRequest.Price, result.Price);
+                Assert.Equal(updateRequest.Description, result.Description);
+                Assert.Equal(updateRequest.SleepingPlaces, result.SleepingPlaces);
+                Assert.Equal(updateRequest.HotelId, result.HotelId);
+
+                var updatedInDb = await context.Rooms.FirstOrDefaultAsync(r => r.Id == room.Id, cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.NotNull(updatedInDb);
+                Assert.Equal(updateRequest.Type, updatedInDb.Type);
+                Assert.Equal(updateRequest.Price, updatedInDb.Price);
+                Assert.Equal(updateRequest.Description, updatedInDb.Description);
+                Assert.Equal(updateRequest.SleepingPlaces, updatedInDb.SleepingPlaces);
+                Assert.Equal(updateRequest.HotelId, updatedInDb.HotelId);
+            }
 
         [Fact]
         public async Task UpdateRoomAsync_WhenRoomDoesNotExist_ReturnsNull()
@@ -234,6 +251,65 @@ namespace BookingApp.Tests.Services
             var result = await sut.DeleteRoomByIdAsync(99999);
 
             Assert.False(result);
+        }
+
+        [Fact]
+        public async Task CreateRoomAsync_WhenHotelDoesNotExist_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+            var sut = new RoomService(context);
+
+            var request = new CreateRoomRequestDto
+            {
+                Type = "Double",
+                Price = 150,
+                Description = "Nice room",
+                SleepingPlaces = 2,
+                HotelId = 99999
+            };
+
+            var result = await sut.CreateRoomAsync(request);
+
+            Assert.Null(result);
+            Assert.Empty(context.Rooms);
+        }
+
+        [Fact]
+        public async Task UpdateRoomAsync_WhenHotelDoesNotExist_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+
+            var hotel = await SeedHotelAsync(context);
+
+            var room = new Room(
+                type: "Double",
+                price: 150,
+                description: "Nice room",
+                sleepingPlaces: 2,
+                hotelId: hotel.Id);
+
+            await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var updateRequest = new UpdateRoomRequestDto
+            {
+                Type = "Lux",
+                Price = 300,
+                Description = "Luxury room",
+                SleepingPlaces = 4,
+                HotelId = 99999
+            };
+
+            var sut = new RoomService(context);
+
+            var result = await sut.UpdateRoomAsync(room.Id, updateRequest);
+
+            Assert.Null(result);
+
+            var roomInDb = await context.Rooms.FirstOrDefaultAsync(r => r.Id == room.Id, TestContext.Current.CancellationToken);
+            Assert.NotNull(roomInDb);
+            Assert.Equal("Double", roomInDb.Type);
+            Assert.Equal(150, roomInDb.Price);
         }
     }
 }

@@ -14,8 +14,12 @@ namespace BookingApp.API.Services.RoomService
             _context = context;
         }
 
-        public async Task<RoomResponseDto> CreateRoomAsync(CreateRoomRequestDto requestRoom)
+        public async Task<RoomResponseDto?> CreateRoomAsync(CreateRoomRequestDto requestRoom)
         {
+            var hotelExist = await _context.Hotels.AnyAsync(h => h.Id == requestRoom.HotelId);
+
+            if (!hotelExist) return null;
+
             var room = new Room(
                 type: requestRoom.Type,
                 price: requestRoom.Price,
@@ -84,6 +88,10 @@ namespace BookingApp.API.Services.RoomService
 
         public async Task<RoomResponseDto?> UpdateRoomAsync(int id, UpdateRoomRequestDto requestUpdateRoom)
         {
+            var hotelExist = await _context.Hotels.AnyAsync(h => h.Id == requestUpdateRoom.HotelId);
+
+            if (!hotelExist) return null;
+
             var room = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
 
             if (room == null) return null;
