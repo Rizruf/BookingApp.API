@@ -90,7 +90,15 @@ namespace BookingApp.API.Services.BookingService
         {
             var booking = await _context.Bookings.FirstOrDefaultAsync(x => x.Id == id);
 
-            if(booking == null) return null;
+            if (booking == null) return null;
+
+            var isOverlapping = await _context.Bookings
+                .AnyAsync(b => b.Id != id
+                    && b.RoomId == requestUpdateBooking.RoomId
+                    && requestUpdateBooking.CheckIn < b.CheckOut
+                    && b.CheckIn < requestUpdateBooking.CheckOut);
+
+            if (isOverlapping) return null;
 
             booking.Update(
                 requestUpdateBooking.CheckIn,

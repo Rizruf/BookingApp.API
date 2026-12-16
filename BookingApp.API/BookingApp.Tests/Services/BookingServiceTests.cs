@@ -388,5 +388,135 @@ namespace BookingApp.Tests.Services
 
             Assert.Equal(2, bookingsCount);
         }
+
+        [Fact]
+        public async Task UpdateBookingAsync_WhenDatesOverlapOtherBooking_ReturnsNull()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            var booking2 = new Booking(
+                checkIn: new DateOnly(2026, 12, 10),
+                checkOut: new DateOnly(2026, 12, 15),
+                guestId: 2,
+                roomId: 1);
+
+            await context.Bookings.AddRangeAsync(booking1, booking2);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new UpdateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 3),
+                CheckOut = new DateOnly(2026, 12, 7),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.UpdateBookingAsync(booking2.Id, request2);
+
+            Assert.Null(result);
+
+            var bookingInDb = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking2.Id, TestContext.Current.CancellationToken);
+
+            Assert.NotNull(bookingInDb);
+            Assert.Equal(new DateOnly(2026, 12, 10), bookingInDb.CheckIn);
+            Assert.Equal(new DateOnly(2026, 12, 15), bookingInDb.CheckOut);
+        }
+
+        [Fact]
+        public async Task UpdateBookingAsync_WhenDatesDoNotOverlapOtherBooking_ReturnsUpdatedBookingDto()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            var booking2 = new Booking(
+                checkIn: new DateOnly(2026, 12, 10),
+                checkOut: new DateOnly(2026, 12, 15),
+                guestId: 2,
+                roomId: 1);
+
+            await context.Bookings.AddRangeAsync(booking1, booking2);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new UpdateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 16),
+                CheckOut = new DateOnly(2026, 12, 20),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.UpdateBookingAsync(booking2.Id, request2);
+
+            Assert.NotNull(result);
+            Assert.Equal(booking2.Id, result.Id);
+            Assert.Equal(request2.CheckIn, result.CheckIn);
+            Assert.Equal(request2.CheckOut, result.CheckOut);
+            Assert.Equal(request2.GuestId, result.GuestId);
+            Assert.Equal(request2.RoomId, result.RoomId);
+
+            var bookingInDb = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking2.Id, TestContext.Current.CancellationToken);
+            Assert.NotNull(bookingInDb);
+            Assert.Equal(request2.CheckIn, bookingInDb.CheckIn);
+            Assert.Equal(request2.CheckOut, bookingInDb.CheckOut);
+            Assert.Equal(request2.GuestId, bookingInDb.GuestId);
+            Assert.Equal(request2.RoomId, bookingInDb.RoomId);
+        }
+
+        [Fact]
+        public async Task UpdateBookingAsync_WhenUpdatingOwnBookingToOverlapItself_ReturnsUpdatedBookingDto()
+        {
+            using var context = CreateDbContext();
+
+            var booking1 = new Booking(
+                checkIn: new DateOnly(2026, 12, 1),
+                checkOut: new DateOnly(2026, 12, 5),
+                guestId: 1,
+                roomId: 1);
+
+            await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var request2 = new UpdateBookingRequestDto
+            {
+                CheckIn = new DateOnly(2026, 12, 2),
+                CheckOut = new DateOnly(2026, 12, 6),
+                GuestId = 2,
+                RoomId = 1
+            };
+
+            var sut = new BookingService(context);
+
+            var result = await sut.UpdateBookingAsync(booking1.Id, request2);
+
+            Assert.NotNull(result);
+            Assert.Equal(booking1.Id, result.Id);
+            Assert.Equal(request2.CheckIn, result.CheckIn);
+            Assert.Equal(request2.CheckOut, result.CheckOut);
+            Assert.Equal(request2.GuestId, result.GuestId);
+            Assert.Equal(request2.RoomId, result.RoomId);
+
+            var bookingInDb = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking1.Id, TestContext.Current.CancellationToken);
+
+            Assert.NotNull(bookingInDb);
+            Assert.Equal(request2.CheckIn, bookingInDb.CheckIn);
+            Assert.Equal(request2.CheckOut, bookingInDb.CheckOut);
+            Assert.Equal(request2.GuestId, bookingInDb.GuestId);
+            Assert.Equal(request2.RoomId, bookingInDb.RoomId);
+        }
     }
 }
