@@ -29,6 +29,9 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<BookingResponseDto>> CreateBooking([FromBody] CreateBookingRequestDto bookingRequest)
         {
             var response = await _bookingService.CreateBookingAsync(bookingRequest);
+
+            if (response == null) return BadRequest("Room or guest does not exist, or dates overlap.");
+
             return Ok(response);
         }
 

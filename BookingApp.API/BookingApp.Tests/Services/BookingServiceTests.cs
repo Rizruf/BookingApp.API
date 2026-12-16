@@ -1,6 +1,7 @@
 ﻿using BookingApp.API.DTOs.Booking;
 using BookingApp.API.Services.BookingService;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,19 +16,50 @@ namespace BookingApp.Tests.Services
 
             return new AppDbContext(options);
         }
+        private async Task<Room> SeedRoomAsync(AppDbContext context, int id = 0)
+        {
+            var room = new Room(
+                type: "Double",
+                price: 150,
+                description: "Nice room",
+                sleepingPlaces: 2,
+                hotelId: 1);
+
+            await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return room;
+        }
+
+        private async Task<Guest> SeedGuestAsync(AppDbContext context)
+        {
+            var guest = new Guest(
+                name: "Bob",
+                surname: "Beginski",
+                phoneNumber: "89993456789",
+                gender: Gender.Male);
+
+            await context.Guests.AddAsync(guest, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return guest;
+        }
 
         [Fact]
         public async Task CreateBookingAsync_WhenRequestIsValid_SavesAndReturnsBooking()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
             var sut = new BookingService(context);
+            
 
             var request = new CreateBookingRequestDto
             {
                 CheckIn = new DateOnly(2026, 12, 25),
                 CheckOut = new DateOnly(2026, 12, 30),
-                GuestId = 1,
-                RoomId = 2
+                GuestId = guest1.Id,
+                RoomId = room1.Id
             };
 
             var result = await sut.CreateBookingAsync(request);
@@ -129,12 +161,16 @@ namespace BookingApp.Tests.Services
         public async Task UpdateBookingAsync_WhenBookingExists_ReturnsUpdatedBookingDto()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
+            var guest2 = await SeedGuestAsync(context);
+            var room2 = await SeedRoomAsync(context);
 
             var booking = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -143,8 +179,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 10),
                 CheckOut = new DateOnly(2026, 12, 20),
-                GuestId = 2,
-                RoomId = 2
+                GuestId = guest2.Id,
+                RoomId = room2.Id
             };
 
             var sut = new BookingService(context);
@@ -324,12 +360,15 @@ namespace BookingApp.Tests.Services
         public async Task CreateBookingAsync_WhenCheckOutEqualsNewCheckIn_SavesAndReturnsBooking()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var guest2 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
 
             var booking1 = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -338,8 +377,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 5),
                 CheckOut = new DateOnly(2026, 12, 10),
-                GuestId = 2,
-                RoomId = 1
+                GuestId = guest2.Id,
+                RoomId = room1.Id
             };
 
             var sut = new BookingService(context);
@@ -360,12 +399,15 @@ namespace BookingApp.Tests.Services
         public async Task CreateBookingAsync_WhenTwoDifferentRooms_SavesAndReturnsBooking()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
+            var room2 = await SeedRoomAsync(context);
 
             var booking1 = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -374,8 +416,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 1),
                 CheckOut = new DateOnly(2026, 12, 5),
-                GuestId = 1,
-                RoomId = 2
+                GuestId = guest1.Id,
+                RoomId = room2.Id
             };
 
             var sut = new BookingService(context);
@@ -393,18 +435,21 @@ namespace BookingApp.Tests.Services
         public async Task UpdateBookingAsync_WhenDatesOverlapOtherBooking_ReturnsNull()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var guest2 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
 
             var booking1 = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             var booking2 = new Booking(
                 checkIn: new DateOnly(2026, 12, 10),
                 checkOut: new DateOnly(2026, 12, 15),
-                guestId: 2,
-                roomId: 1);
+                guestId: guest2.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddRangeAsync(booking1, booking2);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -413,8 +458,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 3),
                 CheckOut = new DateOnly(2026, 12, 7),
-                GuestId = 2,
-                RoomId = 1
+                GuestId = guest2.Id,
+                RoomId = room1.Id
             };
 
             var sut = new BookingService(context);
@@ -434,18 +479,21 @@ namespace BookingApp.Tests.Services
         public async Task UpdateBookingAsync_WhenDatesDoNotOverlapOtherBooking_ReturnsUpdatedBookingDto()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var guest2 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
 
             var booking1 = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             var booking2 = new Booking(
                 checkIn: new DateOnly(2026, 12, 10),
                 checkOut: new DateOnly(2026, 12, 15),
-                guestId: 2,
-                roomId: 1);
+                guestId: guest2.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddRangeAsync(booking1, booking2);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -454,8 +502,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 16),
                 CheckOut = new DateOnly(2026, 12, 20),
-                GuestId = 2,
-                RoomId = 1
+                GuestId = guest2.Id,
+                RoomId = room1.Id
             };
 
             var sut = new BookingService(context);
@@ -481,12 +529,15 @@ namespace BookingApp.Tests.Services
         public async Task UpdateBookingAsync_WhenUpdatingOwnBookingToOverlapItself_ReturnsUpdatedBookingDto()
         {
             using var context = CreateDbContext();
+            var guest1 = await SeedGuestAsync(context);
+            var guest2 = await SeedGuestAsync(context);
+            var room1 = await SeedRoomAsync(context);
 
             var booking1 = new Booking(
                 checkIn: new DateOnly(2026, 12, 1),
                 checkOut: new DateOnly(2026, 12, 5),
-                guestId: 1,
-                roomId: 1);
+                guestId: guest1.Id,
+                roomId: room1.Id);
 
             await context.Bookings.AddAsync(booking1, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -495,8 +546,8 @@ namespace BookingApp.Tests.Services
             {
                 CheckIn = new DateOnly(2026, 12, 2),
                 CheckOut = new DateOnly(2026, 12, 6),
-                GuestId = 2,
-                RoomId = 1
+                GuestId = guest2.Id,
+                RoomId = room1.Id
             };
 
             var sut = new BookingService(context);

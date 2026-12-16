@@ -16,6 +16,15 @@ namespace BookingApp.API.Services.BookingService
 
         public async Task<BookingResponseDto?> CreateBookingAsync(CreateBookingRequestDto requestBooking)
         {
+
+            var roomExists = await _context.Rooms.AnyAsync(r => r.Id == requestBooking.RoomId);
+
+            if (!roomExists) return null;
+
+            var guestExists = await _context.Guests.AnyAsync(g => g.Id == requestBooking.GuestId);
+
+            if (!guestExists) return null;
+
             var isOverlapping = await _context.Bookings
                                       .AnyAsync(b => b.RoomId == requestBooking.RoomId
                                       && requestBooking.CheckIn < b.CheckOut
@@ -91,6 +100,14 @@ namespace BookingApp.API.Services.BookingService
             var booking = await _context.Bookings.FirstOrDefaultAsync(x => x.Id == id);
 
             if (booking == null) return null;
+
+            var roomExists = await _context.Rooms.AnyAsync(r => r.Id == requestUpdateBooking.RoomId);
+
+            if (!roomExists) throw new InvalidOperationException("Room with this Id does not exist.");
+
+            var guestExists = await _context.Guests.AnyAsync(g => g.Id == requestUpdateBooking.GuestId);
+
+            if (!guestExists) throw new InvalidOperationException("Guest with this Id does not exist.");
 
             var isOverlapping = await _context.Bookings
                 .AnyAsync(b => b.Id != id
