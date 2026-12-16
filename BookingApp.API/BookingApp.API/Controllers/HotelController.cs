@@ -29,6 +29,7 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<HotelResponseDto>> CreateHotel([FromBody] CreateHotelRequestDto hotelRequest)
         {
             var response = await _hotelService.CreateHotelAsync(hotelRequest);
+
             return Ok(response);
         }
 
@@ -40,6 +41,7 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<List<HotelResponseDto>>> GetHotels()
         {
             var response = await _hotelService.GetHotelsAsync();
+
             return Ok(response);
         }
 
@@ -52,7 +54,9 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<HotelResponseDto?>> GetHotelById(int id)
         {
             var response = await _hotelService.GetHotelByIdAsync(id);
+
             if (response == null) return NotFound();
+
             return Ok(response);
         }
 
@@ -65,7 +69,9 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult> DeleteHotelByIdAsync(int id)
         {
             var response = await _hotelService.DeleteHotelByIdAsync(id);
+
             if (response) return NoContent();
+
             return NotFound();
         }
 
@@ -80,7 +86,9 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<HotelResponseDto>> UpdateHotelAsync(int id, [FromBody] UpdateHotelRequestDto hotelRequest)
         {
             var response = await _hotelService.UpdateHotelAsync(id, hotelRequest);
+
             if (response == null) return NotFound();
+
             return Ok(response);
         }
     }

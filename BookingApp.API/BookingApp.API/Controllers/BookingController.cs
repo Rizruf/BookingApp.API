@@ -25,6 +25,8 @@ namespace BookingApp.API.Controllers
         /// </summary>
         /// <param name="bookingRequest">Данные нового бронирования.</param>
         /// <returns>Созданное бронирование.</returns>
+        /// <response code="200">Бронирование успешно создано.</response>
+        /// <response code="400">Комната или гость не существуют, либо даты пересекаются с другой бронью.</response>
         [HttpPost]
         public async Task<ActionResult<BookingResponseDto>> CreateBooking([FromBody] CreateBookingRequestDto bookingRequest)
         {
@@ -39,10 +41,12 @@ namespace BookingApp.API.Controllers
         /// Возвращает список всех бронирований.
         /// </summary>
         /// <returns>Список бронирований.</returns>
+        /// <response code="200">Список бронирований успешно получен.</response>
         [HttpGet]
         public async Task<ActionResult<List<BookingResponseDto>>> GetBooking()
         {
             var response = await _bookingService.GetBookingsAsync();
+
             return response;
         }
 
@@ -50,12 +54,16 @@ namespace BookingApp.API.Controllers
         /// Возвращает бронирование по его идентификатору.
         /// </summary>
         /// <param name="id">Идентификатор бронирования.</param>
-        /// <returns>Бронирование или 404, если не найдено.</returns>
+        /// <returns>Бронирование.</returns>
+        /// <response code="200">Бронирование найдено.</response>
+        /// <response code="404">Бронирование с указанным идентификатором не найдено.</response>
         [HttpGet("{id}")]
         public async Task<ActionResult<BookingResponseDto?>> GetBookingByIdAsync(int id)
         {
             var response = await _bookingService.GetBookingByIdAsync(id);
+
             if (response == null) return NotFound();
+
             return response;
         }
 
@@ -63,11 +71,15 @@ namespace BookingApp.API.Controllers
         /// Удаляет бронирование по идентификатору.
         /// </summary>
         /// <param name="id">Идентификатор бронирования.</param>
+        /// <response code="204">Бронирование успешно удалено.</response>
+        /// <response code="404">Бронирование с указанным идентификатором не найдено.</response>
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteBookingByIdAsync(int id)
         {
             var response = await _bookingService.DeleteBookingByIdAsync(id);
+
             if (response) return NoContent();
+
             return NotFound();
         }
 
@@ -76,12 +88,17 @@ namespace BookingApp.API.Controllers
         /// </summary>
         /// <param name="id">Идентификатор бронирования.</param>
         /// <param name="bookingRequest">Новые данные бронирования.</param>
-        /// <returns>Обновлённое бронирование или 404, если не найдено.</returns>
+        /// <returns>Обновлённое бронирование.</returns>
+        /// <response code="200">Бронирование успешно обновлено.</response>
+        /// <response code="404">Бронирование с указанным идентификатором не найдено.</response>
+        /// <response code="409">Комната или гость не существуют, либо новые даты пересекаются с другой бронью.</response>
         [HttpPut("{id}")]
         public async Task<ActionResult<BookingResponseDto>> UpdateBookingAsync(int id, [FromBody] UpdateBookingRequestDto bookingRequest)
         {
             var response = await _bookingService.UpdateBookingAsync(id, bookingRequest);
+
             if (response == null) return NotFound();
+
             return Ok(response);
         }
     }
