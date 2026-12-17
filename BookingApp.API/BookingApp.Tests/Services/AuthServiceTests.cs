@@ -10,7 +10,7 @@ namespace BookingApp.Tests.Services
 {
     public class AuthServiceTests
     {
-        private AppDbContext CreateDbContext()
+        private static AppDbContext CreateDbContext()
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()
                           .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString()).Options;

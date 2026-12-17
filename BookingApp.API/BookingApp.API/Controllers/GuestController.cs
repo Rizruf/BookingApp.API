@@ -12,14 +12,9 @@ namespace BookingApp.API.Controllers
     [ApiController]
     [Route("api/guest")]
     [Authorize]
-    public class GuestController : ControllerBase
+    public class GuestController(IGuestService guestService) : ControllerBase
     {
-        private readonly IGuestService _guestService;
-
-        public GuestController(IGuestService guestService)
-        {
-            _guestService = guestService;
-        }
+        private readonly IGuestService _guestService = guestService;
 
         /// <summary>
         /// Создаёт нового гостя.
@@ -56,7 +51,7 @@ namespace BookingApp.API.Controllers
         /// <param name="id">Идентификатор гостя.</param>
         /// <returns>Гость или 404, если не найден.</returns>
         [HttpGet("{id}")]
-        public async Task<ActionResult<GuestResponseDto?>> GetGuestById(int id)
+        public async Task<ActionResult<GuestResponseDto>> GetGuestById(int id)
         {
             var response = await _guestService.GetGuestByIdAsync(id);
 

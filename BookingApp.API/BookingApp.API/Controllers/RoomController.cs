@@ -11,14 +11,9 @@ namespace BookingApp.API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/room")]
-    public class RoomController : ControllerBase
+    public class RoomController(IRoomService roomService) : ControllerBase
     {
-        private readonly IRoomService _roomService;
-
-        public RoomController(IRoomService roomService)
-        {
-            _roomService = roomService;
-        }
+        private readonly IRoomService _roomService = roomService;
 
         /// <summary>
         /// Создаёт новую комнату в отеле.
@@ -61,7 +56,7 @@ namespace BookingApp.API.Controllers
         /// <param name="id">Идентификатор комнаты.</param>
         /// <returns>Комната или 404, если не найдена.</returns>
         [HttpGet("{id}")]
-        public async Task<ActionResult<RoomResponseDto?>> GetRoomById(int id)
+        public async Task<ActionResult<RoomResponseDto>> GetRoomById(int id)
         {
             var response = await _roomService.GetRoomByIdAsync(id);
 

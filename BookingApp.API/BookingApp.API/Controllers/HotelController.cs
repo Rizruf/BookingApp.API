@@ -1,8 +1,8 @@
-﻿using BookingApp.API.DTOs.Hotel;
+﻿using BookingApp.API.DTOs.Common;
+using BookingApp.API.DTOs.Hotel;
 using BookingApp.API.Services.HotelService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using BookingApp.API.DTOs.Common;
 
 namespace BookingApp.API.Controllers
 {
@@ -11,14 +11,9 @@ namespace BookingApp.API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/hotel")]
-    public class HotelController : ControllerBase
+    public class HotelController(IHotelService hotelService) : ControllerBase
     {
-        private readonly IHotelService _hotelService;
-
-        public HotelController(IHotelService hotelService)
-        {
-            _hotelService = hotelService;
-        }
+        private readonly IHotelService _hotelService = hotelService;
 
         /// <summary>
         /// Создаёт новый отель.
@@ -30,18 +25,6 @@ namespace BookingApp.API.Controllers
         public async Task<ActionResult<HotelResponseDto>> CreateHotel([FromBody] CreateHotelRequestDto hotelRequest)
         {
             var response = await _hotelService.CreateHotelAsync(hotelRequest);
-
-            return Ok(response);
-        }
-
-        /// <summary>
-        /// Возвращает список всех отелей.
-        /// </summary>
-        /// <returns>Список отелей.</returns>
-        [HttpGet]
-        public async Task<ActionResult<List<HotelResponseDto>>> GetHotels()
-        {
-            var response = await _hotelService.GetHotelsAsync();
 
             return Ok(response);
         }
@@ -62,6 +45,21 @@ namespace BookingApp.API.Controllers
             [FromQuery] bool descending = false)
         {
             var response = await _hotelService.GetHotelsAsync(page, pageSize, sortBy, descending);
+            return Ok(response);
+        }
+
+        /// <summary>
+        /// Возвращает отель по его идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор отеля.</param>
+        /// <returns>Отель или 404, если не найден.</returns>
+        [HttpGet("{id}")]
+        public async Task<ActionResult<HotelResponseDto>> GetHotelById(int id)
+        {
+            var response = await _hotelService.GetHotelByIdAsync(id);
+
+            if (response == null) return NotFound();
+
             return Ok(response);
         }
 

@@ -12,14 +12,9 @@ namespace BookingApp.API.Controllers
     [ApiController]
     [Route("api/booking")]
     [Authorize]
-    public class BookingController : ControllerBase
+    public class BookingController(IBookingService bookingService) : ControllerBase
     {
-        private readonly IBookingService _bookingService;
-
-        public BookingController(IBookingService bookingService)
-        {
-            _bookingService = bookingService;
-        }
+        private readonly IBookingService _bookingService = bookingService;
 
         /// <summary>
         /// Создаёт новое бронирование с проверкой пересечения дат.
@@ -65,7 +60,7 @@ namespace BookingApp.API.Controllers
         /// <response code="200">Бронирование найдено.</response>
         /// <response code="404">Бронирование с указанным идентификатором не найдено.</response>
         [HttpGet("{id}")]
-        public async Task<ActionResult<BookingResponseDto?>> GetBookingByIdAsync(int id)
+        public async Task<ActionResult<BookingResponseDto>> GetBookingByIdAsync(int id)
         {
             var response = await _bookingService.GetBookingByIdAsync(id);
 

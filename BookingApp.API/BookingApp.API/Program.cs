@@ -34,11 +34,7 @@ builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>();
-
-        if (jwtOptions == null)
-            throw new InvalidOperationException("The 'Jwt' section was not found or is incorrectly filled in the appsettings.json file.");
-
+        var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? throw new InvalidOperationException("The 'Jwt' section was not found or is incorrectly filled in the appsettings.json file.");
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
