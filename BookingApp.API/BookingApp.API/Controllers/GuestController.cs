@@ -1,4 +1,5 @@
-﻿using BookingApp.API.DTOs.Guest;
+﻿using BookingApp.API.DTOs.Common;
+using BookingApp.API.DTOs.Guest;
 using BookingApp.API.Services.GuestService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -38,11 +39,15 @@ namespace BookingApp.API.Controllers
         /// </summary>
         /// <returns>Список гостей.</returns>
         [HttpGet]
-        public async Task<ActionResult<List<GuestResponseDto>>> GetGuests()
-        {
-            var response = await _guestService.GetGuestsAsync();
+        public async Task<ActionResult<PagedResult<GuestResponseDto>>> GetGuests
+         ([FromQuery] int page = 1,
+          [FromQuery] int pageSize = 20,
+          [FromQuery] string? sortBy = null,
+          [FromQuery] bool descending = false)
 
-            return response;
+        {
+            var response = await _guestService.GetGuestsAsync(page, pageSize, sortBy, descending);
+            return Ok(response);
         }
 
         /// <summary>

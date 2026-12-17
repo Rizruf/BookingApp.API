@@ -5,7 +5,6 @@ using Domain.Enums;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-
 namespace BookingApp.Tests.Services
 {
     public class GuestServiceTests
@@ -65,7 +64,6 @@ namespace BookingApp.Tests.Services
         public async Task GetGuestByIdAsync_WhenGuestExists_ReturnsGuestDto()
         {
             using var context = CreateDbContext();
-
             var sut = new GuestService(context);
 
             var guest1 = new Guest(
@@ -92,17 +90,8 @@ namespace BookingApp.Tests.Services
         {
             using var context = CreateDbContext();
 
-            var guest1 = new Guest(
-                name: "Bob",
-                surname: "Beginski",
-                phoneNumber: "89993456789",
-                gender: Gender.Male);
-
-            var guest2 = new Guest(
-                name: "Babo",
-                surname: "Amaginski",
-                phoneNumber: "89793486701",
-                gender: Gender.Male);
+            var guest1 = new Guest("Bob", "Beginski", "89993456789", Gender.Male);
+            var guest2 = new Guest("Babo", "Amaginski", "89793486701", Gender.Male);
 
             await context.Guests.AddRangeAsync(guest1, guest2);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -111,8 +100,11 @@ namespace BookingApp.Tests.Services
 
             var result = await sut.GetGuestsAsync();
 
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count);
+            Assert.NotNull(result.Items);
+            Assert.Equal(2, result.Items.Count);
+            Assert.Equal(2, result.TotalCount);
+            Assert.Contains(result.Items, g => g.Id == guest1.Id);
+            Assert.Contains(result.Items, g => g.Id == guest2.Id);
         }
 
         [Fact]
@@ -123,8 +115,10 @@ namespace BookingApp.Tests.Services
 
             var result = await sut.GetGuestsAsync();
 
-            Assert.NotNull(result);
-            Assert.Empty(result);
+            Assert.NotNull(result.Items);
+            Assert.Empty(result.Items);
+            Assert.Equal(0, result.TotalCount);
+            Assert.Equal(0, result.TotalPages);
         }
 
         [Fact]
@@ -132,11 +126,7 @@ namespace BookingApp.Tests.Services
         {
             using var context = CreateDbContext();
 
-            var guest1 = new Guest(
-                name: "Bob",
-                surname: "Beginski",
-                phoneNumber: "89993456789",
-                gender: Gender.Male);
+            var guest1 = new Guest("Bob", "Beginski", "89993456789", Gender.Male);
 
             await context.Guests.AddAsync(guest1, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -193,11 +183,7 @@ namespace BookingApp.Tests.Services
         {
             using var context = CreateDbContext();
 
-            var guest1 = new Guest(
-                name: "Bob",
-                surname: "Beginski",
-                phoneNumber: "89993456789",
-                gender: Gender.Male);
+            var guest1 = new Guest("Bob", "Beginski", "89993456789", Gender.Male);
 
             await context.Guests.AddAsync(guest1, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -216,7 +202,6 @@ namespace BookingApp.Tests.Services
         public async Task DeleteGuestByIdAsync_WhenGuestDoesNotExist_ReturnsFalse()
         {
             using var context = CreateDbContext();
-
             var sut = new GuestService(context);
 
             var result = await sut.DeleteGuestByIdAsync(99999);
@@ -224,5 +209,42 @@ namespace BookingApp.Tests.Services
             Assert.False(result);
         }
 
+        [Fact]
+        public async Task GetGuestsAsync_WhenPageAndPageSizeProvided_ReturnsCorrectPage()
+        {
+            using var context = CreateDbContext();
+            for (int i = 1; i <= 15; i++)
+            {
+                var guest = new Guest($"Name{i}", $"Surname{i}", $"+799900000{i:D2}", Gender.Male);
+                await context.Guests.AddAsync(guest, TestContext.Current.CancellationToken);
+            }
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new GuestService(context);
+            var result = await sut.GetGuestsAsync(page: 2, pageSize: 10);
+
+            Assert.Equal(2, result.Page);
+            Assert.Equal(10, result.PageSize);
+            Assert.Equal(15, result.TotalCount);
+            Assert.Equal(2, result.TotalPages);
+            Assert.Equal(5, result.Items.Count);
+        }
+
+        [Fact]
+        public async Task GetGuestsAsync_WhenSortBySurnameDescending_ReturnsOrdered()
+        {
+            using var context = CreateDbContext();
+            await context.Guests.AddRangeAsync(
+                new Guest("A", "Alpha", "+79990000001", Gender.Male),
+                new Guest("B", "Zeta", "+79990000002", Gender.Male),
+                new Guest("C", "Beta", "+79990000003", Gender.Male));
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new GuestService(context);
+            var result = await sut.GetGuestsAsync(sortBy: "surname", descending: true);
+
+            Assert.Equal("Zeta", result.Items.First().Surname);
+            Assert.Equal("Alpha", result.Items.Last().Surname);
+        }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using BookingApp.API.DTOs.Booking;
+using BookingApp.API.DTOs.Common;
 using Domain.Entities;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -51,20 +52,50 @@ namespace BookingApp.API.Services.BookingService
             };
         }
 
-        public async Task<List<BookingResponseDto>> GetBookingsAsync()
+        public async Task<PagedResult<BookingResponseDto>> GetBookingsAsync
+         (int page = 1,
+          int pageSize = 20,
+          string? sortBy = null,
+          bool descending = false,
+          int? roomId = null,
+          int? guestId = null)
+
         {
-            var bookings = await _context.Bookings
-                            .Select(booking => new BookingResponseDto
-                            {
-                                Id = booking.Id,
-                                CheckIn = booking.CheckIn,
-                                CheckOut = booking.CheckOut,
-                                GuestId = booking.GuestId,
-                                RoomId = booking.RoomId
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
 
-                            }).ToListAsync();
+            IQueryable<Booking> query = _context.Bookings.AsNoTracking();
 
-            return bookings;
+            if (roomId.HasValue)
+                query = query.Where(b => b.RoomId == roomId.Value);
+
+            if (guestId.HasValue)
+                query = query.Where(b => b.GuestId == guestId.Value);
+
+            query = sortBy?.ToLowerInvariant() switch
+            {
+                "checkin" => descending ? query.OrderByDescending(b => b.CheckIn) : query.OrderBy(b => b.CheckIn),
+                "checkout" => descending ? query.OrderByDescending(b => b.CheckOut) : query.OrderBy(b => b.CheckOut),
+                _ => descending ? query.OrderByDescending(b => b.Id) : query.OrderBy(b => b.Id)
+            };
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(b => new BookingResponseDto
+                {
+                    Id = b.Id,
+                    CheckIn = b.CheckIn,
+                    CheckOut = b.CheckOut,
+                    GuestId = b.GuestId,
+                    RoomId = b.RoomId
+                })
+                .ToListAsync();
+
+            return new PagedResult<BookingResponseDto>(items, page, pageSize, totalCount);
         }
 
         public async Task<BookingResponseDto?> GetBookingByIdAsync(int id)

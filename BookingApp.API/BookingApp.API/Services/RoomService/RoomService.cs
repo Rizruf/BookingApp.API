@@ -1,4 +1,5 @@
-﻿using BookingApp.API.DTOs.Room;
+﻿using BookingApp.API.DTOs.Common;
+using BookingApp.API.DTOs.Room;
 using Domain.Entities;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -42,21 +43,47 @@ namespace BookingApp.API.Services.RoomService
             };
         }
 
-        public async Task<List<RoomResponseDto>> GetRoomsAsync()
+        public async Task<PagedResult<RoomResponseDto>> GetRoomsAsync
+         (int page = 1,
+          int pageSize = 20,
+          string? sortBy = null,
+          bool descending = false,
+          int? hotelId = null)
+
         {
-            var rooms = await _context.Rooms
-                              .Select(room => new RoomResponseDto
-                              {
-                                  Id = room.Id,
-                                  Type = room.Type,
-                                  Price = room.Price,
-                                  Description = room.Description,
-                                  SleepingPlaces = room.SleepingPlaces,
-                                  HotelId = room.HotelId
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
 
-                              }).ToListAsync();
+            IQueryable<Room> query = _context.Rooms.AsNoTracking();
 
-            return rooms;
+            if (hotelId.HasValue)
+                query = query.Where(r => r.HotelId == hotelId.Value);
+
+            query = sortBy?.ToLowerInvariant() switch
+            {
+                "price" => descending ? query.OrderByDescending(r => r.Price) : query.OrderBy(r => r.Price),
+                "type" => descending ? query.OrderByDescending(r => r.Type) : query.OrderBy(r => r.Type),
+                _ => descending ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id)
+            };
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(r => new RoomResponseDto
+                {
+                    Id = r.Id,
+                    Type = r.Type,
+                    Price = r.Price,
+                    Description = r.Description,
+                    SleepingPlaces = r.SleepingPlaces,
+                    HotelId = r.HotelId
+                })
+                .ToListAsync();
+
+            return new PagedResult<RoomResponseDto>(items, page, pageSize, totalCount);
         }
 
         public async Task<RoomResponseDto?> GetRoomByIdAsync(int id)
