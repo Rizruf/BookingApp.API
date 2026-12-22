@@ -126,6 +126,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
+    await db.Database.MigrateAsync();
+
     if (!await db.Users.AnyAsync(u => u.Role == "Admin"))
     {
         var admin = new User(hasher.Generate("Admin123!"), "admin@bookingapp.local", "Admin");
