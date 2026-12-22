@@ -160,4 +160,6 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1ha
   "description": "test",
   "rating": 99
 }
-### Создание комнаты
+### Проверка сервера
+
+GET http://localhost:5291/health
