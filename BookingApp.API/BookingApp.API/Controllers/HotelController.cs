@@ -20,7 +20,7 @@ namespace BookingApp.API.Controllers
         /// </summary>
         /// <param name="hotelRequest">Данные нового отеля.</param>
         /// <returns>Созданный отель.</returns>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<HotelResponseDto>> CreateHotel([FromBody] CreateHotelRequestDto hotelRequest)
         {
@@ -67,7 +67,7 @@ namespace BookingApp.API.Controllers
         /// Удаляет отель по идентификатору.
         /// </summary>
         /// <param name="id">Идентификатор отеля.</param>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteHotelByIdAsync(int id)
         {
@@ -84,7 +84,7 @@ namespace BookingApp.API.Controllers
         /// <param name="id">Идентификатор отеля.</param>
         /// <param name="hotelRequest">Новые данные отеля.</param>
         /// <returns>Обновлённый отель или 404, если не найден.</returns>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<ActionResult<HotelResponseDto>> UpdateHotelAsync(int id, [FromBody] UpdateHotelRequestDto hotelRequest)
         {

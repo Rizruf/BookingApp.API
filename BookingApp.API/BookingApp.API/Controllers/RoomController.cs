@@ -22,7 +22,7 @@ namespace BookingApp.API.Controllers
         /// <returns>Созданная комната.</returns>
         /// <response code="200">Комната успешно создана.</response>
         /// <response code="400">Отель с указанным HotelId не существует.</response>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<RoomResponseDto>> CreateRoom([FromBody] CreateRoomRequestDto roomRequest)
         {
@@ -69,7 +69,7 @@ namespace BookingApp.API.Controllers
         /// Удаляет комнату по идентификатору.
         /// </summary>
         /// <param name="id">Идентификатор комнаты.</param>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteRoomByIdAsync(int id)
         {
@@ -88,7 +88,7 @@ namespace BookingApp.API.Controllers
         /// <returns>Обновлённая комната.</returns>
         /// <response code="200">Комната успешно обновлена.</response>
         /// <response code="404">Комната или указанный отель не найдены.</response>
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<ActionResult<RoomResponseDto>> UpdateRoomAsync(int id, [FromBody] UpdateRoomRequestDto roomRequest)
         {

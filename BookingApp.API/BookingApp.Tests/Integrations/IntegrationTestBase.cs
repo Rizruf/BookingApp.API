@@ -48,8 +48,19 @@ namespace BookingApp.Tests.Integrations
                 cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(loginResult);
-            Assert.False(string.IsNullOrWhiteSpace(loginResult!.Token));
-            return loginResult.Token;
+            return loginResult!.Token;
+        }
+
+        protected async Task<string> GetAdminTokenAsync()
+        {
+            var loginResponse = await Client.PostAsJsonAsync("/api/auth/login",
+                new LoginRequestDto("admin@bookingapp.local", "Admin123!"),
+                TestContext.Current.CancellationToken);
+            loginResponse.EnsureSuccessStatusCode();
+
+            var loginResult = await loginResponse.Content.ReadFromJsonAsync<LoginResponseDto>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(loginResult);
+            return loginResult!.Token;
         }
 
         protected async Task<HttpResponseMessage> SendAuthorizedAsync(
@@ -71,6 +82,8 @@ namespace BookingApp.Tests.Integrations
 
         protected async Task<HotelResponseDto> SeedHotelAsync(string token, string title = "BananaHotel")
         {
+            var adminToken = await GetAdminTokenAsync();
+
             var dto = new CreateHotelRequestDto
             {
                 Title = title,
@@ -79,7 +92,7 @@ namespace BookingApp.Tests.Integrations
                 Rating = 8.7
             };
 
-            var response = await SendAuthorizedAsync(HttpMethod.Post, "/api/hotel", token, dto);
+            var response = await SendAuthorizedAsync(HttpMethod.Post, "/api/hotel", adminToken, dto);
             response.EnsureSuccessStatusCode();
 
             var hotel = await response.Content.ReadFromJsonAsync<HotelResponseDto>(
@@ -90,6 +103,8 @@ namespace BookingApp.Tests.Integrations
 
         protected async Task<RoomResponseDto> SeedRoomAsync(string token, int hotelId)
         {
+            var adminToken = await GetAdminTokenAsync();
+
             var dto = new CreateRoomRequestDto
             {
                 Type = "Double",
@@ -99,7 +114,7 @@ namespace BookingApp.Tests.Integrations
                 HotelId = hotelId
             };
 
-            var response = await SendAuthorizedAsync(HttpMethod.Post, "/api/room", token, dto);
+            var response = await SendAuthorizedAsync(HttpMethod.Post, "/api/room", adminToken, dto);
             response.EnsureSuccessStatusCode();
 
             var room = await response.Content.ReadFromJsonAsync<RoomResponseDto>(

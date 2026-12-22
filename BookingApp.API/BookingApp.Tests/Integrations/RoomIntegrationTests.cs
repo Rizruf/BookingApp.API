@@ -27,7 +27,7 @@ namespace BookingApp.Tests.Integrations
         [Fact]
         public async Task CreateRoom_WhenHotelDoesNotExist_ReturnsBadRequest()
         {
-            var token = await GetAuthTokenAsync();
+            var token = await GetAdminTokenAsync();
             var dto = new CreateRoomRequestDto
             {
                 Type = "Double",
@@ -47,7 +47,7 @@ namespace BookingApp.Tests.Integrations
         [Fact]
         public async Task CreateRoom_WithInvalidDto_ReturnsBadRequestWithValidationErrors()
         {
-            var token = await GetAuthTokenAsync();
+            var token = await GetAdminTokenAsync();
             var invalid = new CreateRoomRequestDto
             {
                 Type = "",
@@ -70,7 +70,7 @@ namespace BookingApp.Tests.Integrations
         [Fact]
         public async Task CreateRoom_WithValidData_ReturnsOkAndPersists()
         {
-            var token = await GetAuthTokenAsync();
+            var token = await GetAdminTokenAsync();
             var hotel = await SeedHotelAsync(token);
             var dto = new CreateRoomRequestDto
             {
@@ -110,7 +110,7 @@ namespace BookingApp.Tests.Integrations
         [Fact]
         public async Task UpdateRoom_WhenHotelDoesNotExist_ReturnsNotFound()
         {
-            var token = await GetAuthTokenAsync();
+            var token = await GetAdminTokenAsync();
             var hotel = await SeedHotelAsync(token);
             var room = await SeedRoomAsync(token, hotel.Id);
 

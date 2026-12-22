@@ -84,16 +84,16 @@ namespace BookingApp.Tests.Services
             var mockJwt = new Mock<IJwtProvider>();
 
             mockHasher.Setup(m => m.Verify("Password123", user.PasswordHash)).Returns(true);
-
             mockJwt.Setup(m => m.GenerateToken(It.IsAny<User>())).Returns("fake_token");
+            mockJwt.Setup(m => m.GenerateRefreshToken()).Returns("fake_refresh");
 
             var sut = new AuthService(context, mockHasher.Object, mockJwt.Object);
-
             var loginRequest = new LoginRequestDto("test@test.com", "Password123");
-
             var result = await sut.LoginAsync(loginRequest);
 
-            Assert.Equal("fake_token", result);
+            Assert.NotNull(result);
+            Assert.Equal("fake_token", result!.Token);
+            Assert.Equal("fake_refresh", result.RefreshToken);
         }
 
         [Fact]

@@ -47,19 +47,17 @@ namespace BookingApp.Tests.Controllers
         {
             var mockAuthServ = new Mock<IAuthService>();
 
-            mockAuthServ.Setup(s => s.LoginAsync(It.IsAny<LoginRequestDto>())).ReturnsAsync("fake_token");
+            mockAuthServ.Setup(s => s.LoginAsync(It.IsAny<LoginRequestDto>()))
+            .ReturnsAsync(new LoginResponseDto("fake_token", "fake_refresh"));
 
             var sut = new AuthController(mockAuthServ.Object);
-
             var request = new LoginRequestDto("test@test.com", "password123");
-
             var result = await sut.Login(request);
 
             var okResult = Assert.IsType<OkObjectResult>(result);
-
-            var responseDto = Assert.IsType<LoginResponseDto>(okResult.Value);
-
-            Assert.Equal("fake_token", responseDto.Token);
+            var dto = Assert.IsType<LoginResponseDto>(okResult.Value);
+            Assert.Equal("fake_token", dto.Token);
+            Assert.Equal("fake_refresh", dto.RefreshToken);
         }
 
         [Fact]
@@ -67,7 +65,8 @@ namespace BookingApp.Tests.Controllers
         {
             var mockAuthServ = new Mock<IAuthService>();
 
-            mockAuthServ.Setup(s => s.LoginAsync(It.IsAny<LoginRequestDto>())).ReturnsAsync((string?)null);
+            mockAuthServ.Setup(s => s.LoginAsync(It.IsAny<LoginRequestDto>()))
+            .ReturnsAsync((LoginResponseDto?)null);
 
             var sut = new AuthController(mockAuthServ.Object);
 
