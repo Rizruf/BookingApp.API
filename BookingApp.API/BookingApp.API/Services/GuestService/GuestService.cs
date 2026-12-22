@@ -93,12 +93,14 @@ namespace BookingApp.API.Services.GuestService
         public async Task<bool> DeleteGuestByIdAsync(int id)
         {
             var guest = await _context.Guests.FirstOrDefaultAsync(x => x.Id == id);
-
             if (guest == null) return false;
+
+            var hasBookings = await _context.Bookings.AnyAsync(b => b.GuestId == id);
+            if (hasBookings)
+                throw new InvalidOperationException("Cannot delete guest with existing bookings.");
 
             _context.Guests.Remove(guest);
             await _context.SaveChangesAsync();
-
             return true;
         }
 

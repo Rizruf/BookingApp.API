@@ -294,5 +294,24 @@ namespace BookingApp.Tests.Services
             Assert.Equal(1, result.Page);
             Assert.Equal(100, result.PageSize);
         }
+
+        [Fact]
+        public async Task DeleteHotelByIdAsync_WhenHotelHasRooms_ThrowsInvalidOperationException()
+        {
+            using var context = CreateDbContext();
+            var hotel = new Hotel("BananaHotel", "Nice Hotel", 8.7, "bivola 99a");
+            await context.Hotels.AddAsync(hotel, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var room = new Room("Double", 150, "Nice room", 2, hotel.Id);
+            await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new HotelService(context);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.DeleteHotelByIdAsync(hotel.Id));
+
+            Assert.NotNull(await context.Hotels.FirstOrDefaultAsync(h => h.Id == hotel.Id, TestContext.Current.CancellationToken));
+        }
     }
 }

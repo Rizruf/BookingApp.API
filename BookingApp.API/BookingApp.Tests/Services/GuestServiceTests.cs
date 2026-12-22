@@ -246,5 +246,24 @@ namespace BookingApp.Tests.Services
             Assert.Equal("Zeta", result.Items.First().Surname);
             Assert.Equal("Alpha", result.Items.Last().Surname);
         }
+
+        [Fact]
+        public async Task DeleteGuestByIdAsync_WhenGuestHasBookings_ThrowsInvalidOperationException()
+        {
+            using var context = CreateDbContext();
+            var guest = new Guest("Bob", "Beginski", "89993456789", Gender.Male);
+            await context.Guests.AddAsync(guest, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var booking = new Booking(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5), guest.Id, 1);
+            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new GuestService(context);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.DeleteGuestByIdAsync(guest.Id));
+
+            Assert.NotNull(await context.Guests.FirstOrDefaultAsync(g => g.Id == guest.Id, TestContext.Current.CancellationToken));
+        }
     }
 }

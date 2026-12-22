@@ -17,13 +17,23 @@ namespace Infrastructure
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Восстанавливаем настройки точно так, как у тебя было
             modelBuilder.Entity<Room>()
-                .Property(r => r.Price)
-                .HasPrecision(18, 2);
+                .HasOne<Hotel>()
+                .WithMany()
+                .HasForeignKey(r => r.HotelId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<Room>()
-                .ToTable(r => r.HasCheckConstraint("CK_Room_SleepingPlaces", "[SleepingPlaces] >= 1 AND [SleepingPlaces] <= 10"));
+            modelBuilder.Entity<Booking>()
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(b => b.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Booking>()
+                .HasOne<Guest>()
+                .WithMany()
+                .HasForeignKey(b => b.GuestId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

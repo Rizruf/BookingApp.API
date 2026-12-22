@@ -313,5 +313,25 @@ namespace BookingApp.Tests.Services
             Assert.Equal(2, result.Items.Count);
             Assert.All(result.Items, r => Assert.Equal(hotel1.Id, r.HotelId));
         }
+
+        [Fact]
+        public async Task DeleteRoomByIdAsync_WhenRoomHasBookings_ThrowsInvalidOperationException()
+        {
+            using var context = CreateDbContext();
+            var hotel = await SeedHotelAsync(context);
+            var room = new Room("Double", 150, "Nice room", 2, hotel.Id);
+            await context.Rooms.AddAsync(room, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var booking = new Booking(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5), 1, room.Id);
+            await context.Bookings.AddAsync(booking, TestContext.Current.CancellationToken);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var sut = new RoomService(context);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.DeleteRoomByIdAsync(room.Id));
+
+            Assert.NotNull(await context.Rooms.FirstOrDefaultAsync(r => r.Id == room.Id, TestContext.Current.CancellationToken));
+        }
     }
 }

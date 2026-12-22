@@ -105,8 +105,11 @@ namespace BookingApp.API.Services.RoomService
         public async Task<bool> DeleteRoomByIdAsync(int id)
         {
             var room = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
-
             if (room == null) return false;
+
+            var hasBookings = await _context.Bookings.AnyAsync(b => b.RoomId == id);
+            if (hasBookings)
+                throw new InvalidOperationException("Cannot delete room with existing bookings.");
 
             _context.Rooms.Remove(room);
             await _context.SaveChangesAsync();

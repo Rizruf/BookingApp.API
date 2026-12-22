@@ -91,12 +91,14 @@ namespace BookingApp.API.Services.HotelService
         public async Task<bool> DeleteHotelByIdAsync(int id)
         {
             var hotel = await _context.Hotels.FirstOrDefaultAsync(x => x.Id == id);
-
             if (hotel == null) return false;
+
+            var hasRooms = await _context.Rooms.AnyAsync(r => r.HotelId == id);
+            if (hasRooms)
+                throw new InvalidOperationException("Cannot delete hotel with existing rooms.");
 
             _context.Hotels.Remove(hotel);
             await _context.SaveChangesAsync();
-
             return true;
         }
 
