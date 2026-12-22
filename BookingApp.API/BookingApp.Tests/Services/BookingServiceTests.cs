@@ -426,7 +426,7 @@ namespace BookingApp.Tests.Services
         }
 
         [Fact]
-        public async Task UpdateBookingAsync_WhenDatesOverlapOtherBooking_ReturnsNull()
+        public async Task UpdateBookingAsync_WhenDatesOverlapOtherBooking_ThrowsInvalidOperationException()
         {
             using var context = CreateDbContext();
             var guest1 = await SeedGuestAsync(context);
@@ -458,9 +458,7 @@ namespace BookingApp.Tests.Services
 
             var sut = new BookingService(context);
 
-            var result = await sut.UpdateBookingAsync(booking2.Id, request2);
-
-            Assert.Null(result);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.UpdateBookingAsync(booking2.Id, request2));
 
             var bookingInDb = await context.Bookings.FirstOrDefaultAsync(b => b.Id == booking2.Id, TestContext.Current.CancellationToken);
 

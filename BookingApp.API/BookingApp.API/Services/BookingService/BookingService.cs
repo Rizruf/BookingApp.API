@@ -146,7 +146,8 @@ namespace BookingApp.API.Services.BookingService
                     && requestUpdateBooking.CheckIn < b.CheckOut
                     && b.CheckIn < requestUpdateBooking.CheckOut);
 
-            if (isOverlapping) return null;
+            if (isOverlapping)
+                throw new InvalidOperationException("Room is already booked for these dates.");
 
             booking.Update(
                 requestUpdateBooking.CheckIn,
