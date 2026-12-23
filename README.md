@@ -1,73 +1,131 @@
+![.NET](https://img.shields.io/badge/.NET-11.0-purple)
+![CI](https://github.com/Rizruf/BookingApp.API/actions/workflows/ci.yml/badge.svg)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 # BookingApp API
 
 RESTful API сервис для системы управления отелями и бронированиями. 
-Проект разрабатывается с упором на слоистую архитектуру (Layered Architecture), принципы DDD (Domain-Driven Design), строгую инкапсуляцию бизнес-логики и production-практики (.NET 11).
+Проект разработан с упором на слоистую архитектуру (Layered Architecture), принципы DDD (Domain-Driven Design), строгую инкапсуляцию бизнес-логики и production-практики (.NET 11).
 
 ## Стек технологий
 
 * **Язык:** C# (.NET 11)
 * **Фреймворк:** ASP.NET Core Web API
-* **База данных:** MS SQL Server (LocalDB) + Entity Framework Core (Code-First)
-* **Безопасность:** JWT Bearer Authentication, BCrypt (хеширование паролей)
-* **Логирование и диагностика:** Serilog (Console + rolling File sink), глобальный Exception Handling Middleware
+* **База данных:** MS SQL Server (LocalDB / Docker SQL Server 2022) + Entity Framework Core (Code-First, Fluent API)
+* **Безопасность:** JWT Bearer Authentication, BCrypt, ролевая модель (RBAC: `Admin` / `User`), Refresh Tokens с ротацией, Rate Limiting, CORS
+* **Валидация:** FluentValidation + глобальный `ValidationFilter` в пайплайне MVC
+* **Логирование и диагностика:** Serilog (Console + rolling File sink), глобальный `ExceptionHandlingMiddleware`, Health Checks (`/health`)
 * **Документация API:** Swashbuckle / Swagger UI (OpenAPI 3.0), JWT Authorize, XML-комментарии
-* **Архитектура:** Layered Architecture, Dependency Injection (DI), DTO, SOLID, KISS, DRY, YAGNI
-* **Тестирование:** xUnit v3, Moq, EF Core InMemory Database
+* **Архитектура:** Layered Architecture, Dependency Injection (DI), DTO (records), SOLID, KISS, DRY, YAGNI
+* **Тестирование:** xUnit v3, Moq, EF Core InMemory Database, `WebApplicationFactory` (146 автотестов: юнит + интеграционные)
+* **Инфраструктура и CI/CD:** Docker (multi-stage), Docker Compose, GitHub Actions
 
 ## Структура решения (Solution)
 
 Проект разделен на 4 независимых слоя:
 1. `Domain` — сущности, перечисления, бизнес-правила (Rich Domain Model). Ни от кого не зависит.
 2. `Infrastructure` — `AppDbContext`, миграции, настройки EF (Fluent API), сервисы аутентификации (`IPasswordHasher`, `IJwtProvider`, `JwtOptions`).
-3. `BookingApp.API` — контроллеры, DTO, бизнес-логика (Services), DI, `Middleware/ExceptionHandlingMiddleware`, настройка Swagger и Serilog в `Program.cs`.
-4. `BookingApp.Tests` — юнит-тесты сервисов и контроллеров (AAA, InMemory, Moq).
+3. `BookingApp.API` — контроллеры, DTO, бизнес-логика (Services), Validators, Filters (`ValidationFilter`), `Middleware/ExceptionHandlingMiddleware`, DI и настройка пайплайна в `Program.cs`.
+4. `BookingApp.Tests` — юнит-тесты (сервисы, контроллеры, валидаторы) и интеграционные тесты (`WebApplicationFactory`).
 
-## Ключевые архитектурные решения
+## Ключевые архитектурные решения и бизнес-логика
 
-* **Разделение на слои:** Строгое разделение проекта на `Domain` (ядро), `Infrastructure` (работа с БД) и API (контроллеры и транспорт).
-* **Богатая предметная область (Rich Domain Model):** Инкапсуляция (`private set`, `init`), защита инвариантов (Fail-Fast) в конструкторах и доменных методах (`room.Update(...)`).
-* **Тонкие контроллеры:** Вся бизнес-логика вынесена в `Services` (`AuthService`, `BookingService` и т.д.). Контроллеры только принимают HTTP-запрос и возвращают статус-код.
-* **Бизнес-правило бронирования:** Проверка пересечения дат в `BookingService.CreateBookingAsync` через `AnyAsync`:
-  `request.CheckIn < b.CheckOut && b.CheckIn < request.CheckOut` с учетом `RoomId`. Граничный случай (`CheckOut == новый CheckIn`) разрешен.
-* **Глобальная обработка ошибок:** `ExceptionHandlingMiddleware` перехватывает необработанные исключения, пишет их в лог, проверяет `Response.HasStarted` и возвращает `500` с JSON `{ "error": "..." }` вместо HTML-стектрейса.
+* **Разделение на слои:** Строгое разделение на `Domain` (ядро), `Infrastructure` (работа с БД) и API (контроллеры и транспорт).
+* **Rich Domain Model:** Инкапсуляция (`private set`, `init`), защита инвариантов (Fail-Fast) в конструкторах и доменных методах (`room.Update(...)`, `booking.Update(...)`, `user.SetRefreshToken(...)`).
+* **Тонкие контроллеры:** Вся бизнес-логика вынесена в `Services` (`AuthService`, `BookingService` и др.). Контроллеры только принимают HTTP-запрос и возвращают статус-код.
+* **Проверка пересечения дат бронирования:** В `BookingService` для `Create` и `Update` через `AnyAsync`:
+  `b.Id != id && b.RoomId == request.RoomId && request.CheckIn < b.CheckOut && b.CheckIn < request.CheckOut`.
+  Граничный случай (`CheckOut == CheckIn`) разрешён. При создании конфликт возвращает `400 Bad Request`, при обновлении бросается `InvalidOperationException` → `409 Conflict`.
+* **Проверка внешних ключей и целостности:** Проверка существования `HotelId` при создании/обновлении комнаты, `RoomId`/`GuestId` при работе с бронью.
+* **Запрет каскадного удаления:** В EF Core настроено `DeleteBehavior.Restrict` + проверки в сервисах. Удаление отеля с комнатами, комнаты с бронями или гостя с бронями возвращает `409 Conflict`.
+* **Глобальная обработка ошибок:** `ExceptionHandlingMiddleware` перехватывает исключения, проверяет `Response.HasStarted`, логирует через Serilog и маппит:
+  * `ArgumentException` → `400 Bad Request`
+  * `InvalidOperationException` → `409 Conflict`
+  * остальные исключения → `500 Internal Server Error`
+  Тело ответа: JSON `{ "error": "..." }`.
+* **Валидация:** FluentValidation-валидаторы для всех DTO + глобальный `ValidationFilter` (`IAsyncActionFilter`), который отсекает невалидные запросы до входа в контроллер и возвращает `400` со словарём ошибок по полям.
+* **Безопасность:**
+  * JWT с `ClaimTypes.Role`;
+  * RBAC: `POST/PUT/DELETE` отелей и комнат — только `[Authorize(Roles = "Admin")]`;
+  * Refresh Tokens (хранение в `User`, ротация при `/api/auth/refresh`);
+  * Rate Limiting (Fixed Window) на `/api/auth/login`;
+  * Политика CORS для фронтенда;
+  * Сидер администратора при старте приложения.
+* **Пагинация и чтение:** `PagedResult<T>` (`Items`, `Page`, `PageSize`, `TotalCount`, `TotalPages`), сортировка, фильтрация (`hotelId`, `roomId`, `guestId`), `AsNoTracking()` для read-only запросов.
 * **Структурированное логирование:** Serilog с `UseSerilogRequestLogging()` логирует HTTP-запросы (метод, путь, статус, время) и ошибки в консоль и файл `logs/log-YYYYMMDD.txt`.
-* **Документация и авторизация в UI:** Swagger UI доступен в Development по `/swagger`, поддерживает Bearer JWT через кнопку **Authorize**, описания эндпоинтов подтягиваются из XML-комментариев.
-* **Тестируемость:** 50+ юнит-тестов (сервисы + контроллер). Внешние зависимости (`IPasswordHasher`, `IJwtProvider`, `IAuthService`) подменяются моками (`Moq`), БД — через EF Core InMemory.
+* **Документация и Health:** Swagger UI по `/swagger` с кнопкой Authorize и XML-описаниями; `/health` с проверкой `AppDbContext`.
+* **Тестируемость:** 146 автотестов (114 юнит + 32 интеграционных). Покрыты сервисы, контроллеры (`Moq`), валидаторы, сквозные HTTP-сценарии (`WebApplicationFactory` + InMemory).
 
 ## Текущий функционал (Endpoints)
 
-Реализован полный CRUD для основных сущностей, аутентификация и бизнес-проверка пересечения дат. 
-Ручное тестирование: файл `requests.http` или Swagger UI (`/swagger`).
+**Authentication (`api/auth`):**
+* `POST /api/auth/register` — регистрация (пароль хешируется BCrypt).
+* `POST /api/auth/login` — вход, возвращает `{ "token": "...", "refreshToken": "..." }` (защищён Rate Limiting).
+* `POST /api/auth/refresh` — обновление пары токенов с ротацией.
 
-**Authentication:**
-* `POST /api/auth/register` — регистрация пользователя (пароль хешируется BCrypt).
-* `POST /api/auth/login` — вход, возвращает `{ "token": "..." }`.
+**Hotels (`api/hotel`):**
+* `GET /api/hotel?page=1&pageSize=20&sortBy=title&descending=false`
+* `GET /api/hotel/{id}`
+* `POST /api/hotel`, `PUT /api/hotel/{id}`, `DELETE /api/hotel/{id}` — `[Authorize(Roles = "Admin")]`
 
-**Hotels (`[Authorize]` на POST/PUT/DELETE):**
-* `GET /api/hotel`, `GET /api/hotel/{id}`
-* `POST /api/hotel`, `PUT /api/hotel/{id}`, `DELETE /api/hotel/{id}`
+**Rooms (`api/room`):**
+* `GET /api/room?page=1&pageSize=20&sortBy=price&hotelId=1`
+* `GET /api/room/{id}`
+* `POST /api/room`, `PUT /api/room/{id}`, `DELETE /api/room/{id}` — `[Authorize(Roles = "Admin")]`
 
-**Rooms (`[Authorize]` на POST/PUT/DELETE):**
-* `GET /api/room`, `GET /api/room/{id}`
-* `POST /api/room`, `PUT /api/room/{id}`, `DELETE /api/room/{id}`
-
-**Guests (`[Authorize]` на весь контроллер):**
-* `GET /api/guest`, `GET /api/guest/{id}`
+**Guests (`api/guest`, `[Authorize]`):**
+* `GET /api/guest?page=1&pageSize=20&sortBy=surname`
+* `GET /api/guest/{id}`
 * `POST /api/guest`, `PUT /api/guest/{id}`, `DELETE /api/guest/{id}`
 
-**Bookings (`[Authorize]` на весь контроллер):**
-* `GET /api/booking`, `GET /api/booking/{id}`
-* `POST /api/booking` (с проверкой пересечения дат)
-* `PUT /api/booking/{id}`, `DELETE /api/booking/{id}`
+**Bookings (`api/booking`, `[Authorize]`):**
+* `GET /api/booking?page=1&pageSize=20&roomId=1&guestId=1`
+* `GET /api/booking/{id}`
+* `POST /api/booking` (проверка пересечения дат)
+* `PUT /api/booking/{id}` (проверка пересечения дат, исключая текущую бронь)
+* `DELETE /api/booking/{id}`
+
+**Health:**
+* `GET /health` — статус приложения и подключения к БД.
+
+## Запуск проекта
+
+### Локально
+```bash
+dotnet run --project BookingApp.API
+```
+Swagger UI: `http://localhost:5291/swagger`  
+Health: `http://localhost:5291/health`  
+При старте автоматически применяются миграции и создаётся администратор: `admin@bookingapp.local` / `Admin123!`.
+
+### Через Docker Compose
+```bash
+docker compose up -d --build
+```
+Поднимает `BookingApp.API` на порту `8080` и `SQL Server 2022` на `1433`. При старте API автоматически применяет миграции (`MigrateAsync`) и создаёт администратора.
+
+Проверка: `http://localhost:8080/health` и `http://localhost:8080/swagger`.
+
+Остановить: `docker compose down`.
+
+### Тесты
+```bash
+dotnet test
+```
+
+## CI/CD
+
+Настроен GitHub Actions workflow (`.github/workflows/ci.yml`): при `push` и `pull_request` в `main` выполняются `dotnet restore`, `dotnet build -c Release` и `dotnet test -c Release` (прогон всех 146 тестов: 114 юнит + 32 интеграционных).
 
 ## Используемые паттерны и подходы
 
 * **SOLID Principles:**
-  * *Single Responsibility:* Тонкие контроллеры, сервисы с бизнес-логикой, отдельные инфраструктурные классы (`PasswordHasher`, `JwtProvider`, `ExceptionHandlingMiddleware`).
-  * *Dependency Inversion:* Зависимость от абстракций (`IAuthService`, `IPasswordHasher`, `IJwtProvider`) через DI-контейнер.
-  * *Interface Segregation & Open/Closed:* Узкие интерфейсы позволяют подменять реализации (например, BCrypt на Argon2 или моки в тестах) без изменения кода сервисов.
-* **Data Transfer Object (DTO):** Неизменяемые `record`/DTO (`required`, `init`) для изоляции доменных сущностей от внешнего контракта и защиты от Over-Posting. Типизированный `LoginResponseDto` вместо анонимных объектов.
-* **Global Exception Handling Middleware:** Централизованная обработка ошибок и преобразование исключений в единый JSON-формат.
-* **Structured Logging (Serilog):** Структурированные логи запросов, SQL и исключений с ротацией по дням.
-* **Mock Object (Moq):** Изоляция юнит-тестов контроллеров (`IAuthService`) и `AuthService` (`IPasswordHasher`, `IJwtProvider`), проверка взаимодействий через `Setup`/`Verify`/`Times.Never`.
-* **Unit of Work (EF Core):** `AppDbContext` накапливает изменения и сохраняет их единым пакетом в `SaveChangesAsync()`.
+  * *Single Responsibility:* Тонкие контроллеры, сервисы с бизнес-логикой, отдельные классы валидаторов, фильтров, middleware и инфраструктуры (`PasswordHasher`, `JwtProvider`).
+  * *Open/Closed & Interface Segregation:* Узкие интерфейсы (`IAuthService`, `IPasswordHasher`, `IJwtProvider`) позволяют менять реализации и подменять их моками.
+  * *Dependency Inversion:* Зависимость от абстракций через DI-контейнер.
+* **Service Layer:** Вся бизнес-логика инкапсулирована в сервисах.
+* **Data Transfer Object (DTO):** Неизменяемые `record`/DTO для изоляции домена от контракта API и защиты от Over-Posting. Обёртка `PagedResult<T>`.
+* **Action Filter & Middleware:** Глобальная валидация DTO (`ValidationFilter`) и централизованная обработка исключений (`ExceptionHandlingMiddleware`).
+* **Mock Object (Moq):** Изоляция юнит-тестов сервисов и контроллеров, проверка взаимодействий (`Setup`/`Verify`/`Times.Never`).
+* **Unit of Work (EF Core):** `AppDbContext` накапливает изменения и сохраняет их в `SaveChangesAsync()`.
+* **Integration Testing (`WebApplicationFactory`):** Сквозная проверка пайплайна ASP.NET Core с подменой провайдера БД на InMemory.
